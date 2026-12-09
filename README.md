@@ -59,7 +59,7 @@
 支持以下三种安装方式：
 
 1. **直接粘贴仓库地址（DeepSeek Harness Desktop）**：在客户端 **「插件 → 添加插件 → 安装第三方插件」** 中直接填入 `https://github.com/DDNdles/dsh-study`（仓库已内置预构建入口 `dist/host/index.js` 与 `dist/client.js`，无需本地编译即可直接启用）。
-2. **下载 Release 预打包 `.tgz` 附件（推荐）**：前往 [Releases](https://github.com/DDNdles/dsh-study/releases) 下载附件中的 `dsh-study-0.1.10.tgz`（注意：**不要**下载页面底部 GitHub 自动生成的 `Source code (zip/tar.gz)` 源码归档当 `.tgz` 包导入）。
+2. **下载 Release 预打包 `.tgz` 附件（推荐）**：前往 [Releases](https://github.com/DDNdles/dsh-study/releases) 下载附件中的 `dsh-study-<版本>.tgz`（注意：**不要**下载页面底部 GitHub 自动生成的 `Source code (zip/tar.gz)` 源码归档当 `.tgz` 包导入）。
 3. **从源码自行构建**：
 
 ```bash
@@ -73,12 +73,12 @@ npm pack
 **CLI 安装（DeepSeek Harness）**
 
 ```bash
-dsh plugin add ./dsh-study-0.1.10.tgz
+dsh plugin add ./dsh-study-0.1.11.tgz
 ```
 
 **词元工坊安装**
 
-在词元工坊左侧或设置中打开「插件管理」，选择本地安装 `.tgz` 包（`dsh-study-0.1.10.tgz`）；或在桌面端完全退出后通过命令行写入 `desktop` profile。
+在词元工坊左侧或设置中打开「插件管理」，选择本地安装下载或构建得到的 `dsh-study-<版本>.tgz`。也可在桌面端完全退出后通过命令行写入 `desktop` profile。
 
 安装完成后，请从系统托盘**完全退出并重启客户端**：
 1. 在左侧边栏打开 **「学习」 → 「题库管理」**，按需勾选课程同步到本地即可离线使用。
