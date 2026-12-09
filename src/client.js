@@ -339,9 +339,88 @@ const STYLE = `
 .dsh-study-details summary{cursor:pointer;color:var(--s-muted);font-size:12.5px;user-select:none}
 .dsh-study-details summary:hover{color:var(--s-text)}
 
+.dsh-study-btn.done{
+  border-color:rgba(21,128,61,.35);background:rgba(21,128,61,.08);color:var(--s-ok);font-weight:600;
+}
+.dsh-study-btn.done:hover{background:rgba(21,128,61,.14)}
+
+.dsh-study-browse-meta{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:8px 12px;margin-bottom:12px;border:1px solid var(--s-border);border-radius:8px;
+  background:var(--s-surface);font-size:12.5px;
+}
+.dsh-study-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.dsh-study-opt{
+  display:flex;align-items:flex-start;gap:9px;text-align:left;width:100%;
+  padding:9px 12px;border:1px solid var(--s-border);border-radius:8px;background:var(--s-bg);
+}
+.dsh-study-opt:hover{background:var(--s-surface);border-color:color-mix(in srgb,var(--s-text) 25%,var(--s-border))}
+.dsh-study-opt[data-state=selected]{
+  border-color:var(--s-brand);background:color-mix(in srgb,var(--s-brand) 8%,var(--s-bg));
+}
+.dsh-study-opt[data-state=correct]{
+  border-color:rgba(21,128,61,.45);background:rgba(21,128,61,.08);
+}
+.dsh-study-opt[data-state=wrong]{
+  border-color:rgba(192,28,40,.45);background:rgba(192,28,40,.08);
+}
+.dsh-study-opt[data-state=missed]{
+  border-color:rgba(21,128,61,.35);background:rgba(21,128,61,.04);border-style:dashed;
+}
+.dsh-study-opt-key{
+  width:22px;height:22px;border-radius:6px;flex-shrink:0;display:inline-grid;place-items:center;
+  font-size:12px;font-weight:600;border:1px solid var(--s-border);background:var(--s-surface);color:var(--s-text);
+}
+.dsh-study-opt[data-state=selected] .dsh-study-opt-key{background:var(--s-brand);border-color:var(--s-brand);color:var(--s-on-brand)}
+.dsh-study-opt[data-state=correct] .dsh-study-opt-key,
+.dsh-study-opt[data-state=missed] .dsh-study-opt-key{background:var(--s-ok);border-color:var(--s-ok);color:#fff}
+.dsh-study-opt[data-state=wrong] .dsh-study-opt-key{background:var(--s-danger);border-color:var(--s-danger);color:#fff}
+
+.dsh-study-practice-box{
+  margin-top:10px;display:flex;flex-direction:column;gap:8px;
+}
+.dsh-study-answer-panel{
+  margin-top:10px;border:1px solid var(--s-border);border-radius:10px;padding:12px 14px;
+  background:var(--s-surface);display:flex;flex-direction:column;gap:8px;
+}
+.dsh-study-focus-card{
+  border:1px solid var(--s-border);border-radius:12px;padding:16px 18px;background:var(--s-bg);
+}
+.dsh-study-focus-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:8px 12px;border:1px solid var(--s-border);border-radius:9px;background:var(--s-surface);margin-bottom:12px;
+}
+.dsh-study-figs{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.dsh-study-fig{
+  margin:0;border:1px solid var(--s-border);border-radius:8px;padding:6px;background:#fff;max-width:100%;
+}
+.dsh-study-fig img{display:block;max-width:min(420px,100%);max-height:260px;object-fit:contain}
+.dsh-study-fig figcaption{font-size:11.5px;color:var(--s-muted);margin-top:4px;text-align:center}
+
+.dsh-study-pager{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  margin-top:16px;padding:12px 14px;border:1px solid var(--s-border);border-radius:10px;background:var(--s-surface);
+  font-size:12.5px;
+}
+.dsh-study-pager-pages{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.dsh-study-page-btn{
+  min-width:30px;height:30px;padding:0 8px;border:1px solid var(--s-border);border-radius:7px;
+  background:var(--s-bg);color:var(--s-text);display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;
+}
+.dsh-study-page-btn:hover:not(:disabled){background:var(--s-hover)}
+.dsh-study-page-btn[aria-current=page]{
+  background:var(--s-brand);border-color:var(--s-brand);color:var(--s-on-brand);font-weight:600;
+}
+.dsh-study-page-jump{
+  width:52px;height:30px;border:1px solid var(--s-border);border-radius:7px;
+  background:var(--s-bg);padding:0 6px;text-align:center;font-size:12.5px;outline:none;
+}
+.dsh-study-page-jump:focus{border-color:var(--s-brand)}
+
 @media(max-width:920px){
   .dsh-study-split{grid-template-columns:1fr}
   .dsh-study-preview-pane{height:auto;min-height:460px}
+  .dsh-study-opts{grid-template-columns:1fr}
 }
 `
 
@@ -397,6 +476,72 @@ export function apply(ctx) {
       }).join('')
     }, [text])
     return h('div', { className: 'dsh-study-rich', dangerouslySetInnerHTML: { __html: html } })
+  }
+
+  function QuestionFigures({ sourceId, courseCode, figures }) {
+    if (!Array.isArray(figures) || !figures.length) return null
+    return h('div', { className: 'dsh-study-figs' },
+      figures.map((fig, idx) => {
+        const relPath = questionFigurePath(sourceId, courseCode, fig.path)
+        if (!relPath) return null
+        return h('figure', { key: fig.id || idx, className: 'dsh-study-fig' },
+          h('img', { src: fileUrl(relPath), alt: fig.alt || '题目配图', loading: 'lazy' }),
+          fig.caption ? h('figcaption', null, fig.caption) : null)
+      }))
+  }
+
+  function Pager({ page, pageSize, total, onPageChange, onPageSizeChange, jumpValue, onJumpChange, disabled }) {
+    if (!total) return null
+    const totalPages = Math.max(1, Math.ceil(total / pageSize))
+    const safePage = Math.min(Math.max(1, page), totalPages)
+    const startItem = (safePage - 1) * pageSize + 1
+    const endItem = Math.min(total, safePage * pageSize)
+    const pages = buildPageNumbers(safePage, totalPages)
+    const submitJump = () => {
+      const target = Math.trunc(Number(jumpValue))
+      if (Number.isFinite(target) && target >= 1) {
+        onPageChange(Math.min(totalPages, Math.max(1, target)))
+      }
+      onJumpChange('')
+    }
+    return h('div', { className: 'dsh-study-pager' },
+      h('div', { className: 'dsh-study-row' },
+        h('span', { className: 'dsh-study-muted' }, `第 ${startItem}–${endItem} 题 / 共 ${total} 题`),
+        onPageSizeChange ? h('select', {
+          className: 'dsh-study-page-btn',
+          value: String(pageSize),
+          disabled,
+          'aria-label': '每页题数',
+          onChange: e => onPageSizeChange(Number(e.target.value)),
+        }, [10, 20, 50].map(sz => h('option', { key: sz, value: String(sz) }, `${sz} 题/页`))) : null),
+      totalPages > 1 ? h('div', { className: 'dsh-study-pager-pages' },
+        h('button', {
+          type: 'button', className: 'dsh-study-page-btn', disabled: disabled || safePage <= 1,
+          onClick: () => onPageChange(safePage - 1),
+        }, h(Icon.ChevronLeft, { size: 14 }), '上一页'),
+        pages.map((p, idx) => p === '...'
+          ? h('span', { key: `dots-${idx}`, className: 'dsh-study-muted', style: { padding: '0 4px' } }, '…')
+          : h('button', {
+            key: p, type: 'button', className: 'dsh-study-page-btn',
+            'aria-current': p === safePage ? 'page' : undefined,
+            disabled: disabled || p === safePage,
+            onClick: () => onPageChange(p),
+          }, String(p))),
+        h('button', {
+          type: 'button', className: 'dsh-study-page-btn', disabled: disabled || safePage >= totalPages,
+          onClick: () => onPageChange(safePage + 1),
+        }, '下一页', h(Icon.ChevronRight, { size: 14 })),
+        h('span', { className: 'dsh-study-muted', style: { marginLeft: 4 } }, '跳至'),
+        h('input', {
+          className: 'dsh-study-page-jump', type: 'number', min: 1, max: totalPages,
+          placeholder: String(safePage), value: jumpValue,
+          onChange: e => onJumpChange(e.target.value),
+          onKeyDown: e => { if (e.key === 'Enter') { e.preventDefault(); submitJump() } },
+        }),
+        h('button', {
+          type: 'button', className: 'dsh-study-page-btn', disabled: disabled || !String(jumpValue).trim(),
+          onClick: submitJump,
+        }, '跳转')) : null)
   }
 
   function useOutsideClose(ref, open, onClose) {
@@ -986,13 +1131,31 @@ export function apply(ctx) {
     const [latexEnv, setLatexEnv] = useState(null)
 
     // ---- 题库与错题 ----
+    const bodyRef = useRef(null)
     const [bankSubTab, setBankSubTab] = useState('browse') // 'browse' | 'mistakes'
     const [bankCourse, setBankCourse] = useState(null) // null=未初始化, ''=全部课程
     const [bankKps, setBankKps] = useState([])
     const [bankQuery, setBankQuery] = useState('')
+    const [bankType, setBankType] = useState('')
+    const [bankPracticeFilter, setBankPracticeFilter] = useState('all') // 'all' | 'unpracticed' | 'practiced'
+    const [bankViewMode, setBankViewMode] = useState('list') // 'list' | 'focus'
+    const [bankPage, setBankPage] = useState(1)
+    const [bankPageSize, setBankPageSize] = useState(20)
+    const [bankJump, setBankJump] = useState('')
     const [bankItems, setBankItems] = useState([])
+    const [bankTotal, setBankTotal] = useState(0)
+    const [bankAllTotal, setBankAllTotal] = useState(0)
+    const [bankPracticedTotal, setBankPracticedTotal] = useState(0)
+    const [bankLoading, setBankLoading] = useState(false)
     const [bankSearched, setBankSearched] = useState(false)
+    const [focusIndex, setFocusIndex] = useState(0)
+    const [practiceMap, setPracticeMap] = useState({})
+    const [progressBusyKey, setProgressBusyKey] = useState('')
     const [mistakeQuery, setMistakeQuery] = useState('')
+    const [mistakeStatusFilter, setMistakeStatusFilter] = useState('all')
+    const [mistakePage, setMistakePage] = useState(1)
+    const [mistakePageSize, setMistakePageSize] = useState(20)
+    const [mistakeJump, setMistakeJump] = useState('')
     const [basket, setBasket] = useState([]) // [{ source_id, question_id, stem, course_code }]
     const [showAddMistakeModal, setShowAddMistakeModal] = useState(false)
     const [mistakeForm, setMistakeForm] = useState({
@@ -1007,6 +1170,10 @@ export function apply(ctx) {
     // ---- 题库管理 ----
     const [checkedCourses, setCheckedCourses] = useState([])
     const [sourceCourseQuery, setSourceCourseQuery] = useState('')
+    const [sourceCourseStatus, setSourceCourseStatus] = useState('all') // 'all' | 'installed' | 'uninstalled'
+    const [sourcePageMap, setSourcePageMap] = useState({})
+    const [sourcePageSize, setSourcePageSize] = useState(10)
+    const [sourceJumpMap, setSourceJumpMap] = useState({})
     const [showAddSource, setShowAddSource] = useState(false)
     const [sourceForm, setSourceForm] = useState({ name: '', transport: 'local-dir', location: '' })
 
@@ -1111,32 +1278,142 @@ export function apply(ctx) {
       return () => { live = false }
     }, [activeExport])
 
-    // 题库浏览自动按当前课程加载前 30 题
+    // 题库浏览分页加载（支持按课程、知识点、题型、关键词、做题状态筛选）
     const loadBankQuestions = useCallback(async (override = {}) => {
-      const targetCourse = override.course ?? bankCourse
-      const targetKps = override.kps ?? bankKps
-      const targetQuery = override.query ?? bankQuery
+      const targetCourse = override.course !== undefined ? override.course : bankCourse
+      const targetKps = override.kps !== undefined ? override.kps : bankKps
+      const targetQuery = override.query !== undefined ? override.query : bankQuery
+      const targetType = override.type !== undefined ? override.type : bankType
+      const targetPractice = override.practice !== undefined ? override.practice : bankPracticeFilter
+      const targetPageSize = override.pageSize !== undefined ? override.pageSize : bankPageSize
+      const targetPage = Math.max(1, override.page !== undefined ? override.page : bankPage)
       if (!installedCourses.length) {
         setBankItems([])
+        setBankTotal(0)
+        setBankAllTotal(0)
+        setBankPracticedTotal(0)
         return
       }
+      setBankLoading(true)
       try {
-        const rows = await rpc(ctx, 'questionSearch', {
+        const res = await rpc(ctx, 'questionBrowse', {
           course_codes: targetCourse ? [targetCourse] : [],
           kp_ids: Array.isArray(targetKps) ? targetKps : [],
           query: targetQuery,
-          limit: 30,
+          types: targetType ? [targetType] : [],
+          practice_status: targetPractice,
+          limit: targetPageSize,
+          offset: (targetPage - 1) * targetPageSize,
         })
-        setBankItems(rows)
+        const total = Number(res?.total ?? 0)
+        const totalPages = Math.max(1, Math.ceil(total / targetPageSize))
+        if (total > 0 && targetPage > totalPages) {
+          const clampedPage = totalPages
+          const retry = await rpc(ctx, 'questionBrowse', {
+            course_codes: targetCourse ? [targetCourse] : [],
+            kp_ids: Array.isArray(targetKps) ? targetKps : [],
+            query: targetQuery,
+            types: targetType ? [targetType] : [],
+            practice_status: targetPractice,
+            limit: targetPageSize,
+            offset: (clampedPage - 1) * targetPageSize,
+          })
+          const retryItems = retry?.items ?? []
+          setBankItems(retryItems)
+          setBankTotal(Number(retry?.total ?? 0))
+          setBankAllTotal(Number(retry?.all_total ?? 0))
+          setBankPracticedTotal(Number(retry?.practiced_total ?? 0))
+          setBankPage(clampedPage)
+          setFocusIndex(override.focusIndex === 'last' ? Math.max(0, retryItems.length - 1) : (override.focusIndex ?? 0))
+        } else {
+          const nextItems = res?.items ?? []
+          setBankItems(nextItems)
+          setBankTotal(total)
+          setBankAllTotal(Number(res?.all_total ?? 0))
+          setBankPracticedTotal(Number(res?.practiced_total ?? 0))
+          setBankPage(targetPage)
+          setFocusIndex(override.focusIndex === 'last' ? Math.max(0, nextItems.length - 1) : (override.focusIndex ?? 0))
+        }
         setBankSearched(true)
-      } catch {}
-    }, [bankCourse, bankKps, bankQuery, installedCourses.length])
+        if (override.scrollTop) bodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+      } catch {} finally {
+        setBankLoading(false)
+      }
+    }, [bankCourse, bankKps, bankQuery, bankType, bankPracticeFilter, bankPage, bankPageSize, installedCourses.length])
 
     useEffect(() => {
       if (tab === 'bank' && bankSubTab === 'browse' && installedCourses.length && !bankSearched) {
-        loadBankQuestions()
+        loadBankQuestions({ page: 1 })
       }
     }, [tab, bankSubTab, installedCourses.length, bankSearched, loadBankQuestions])
+
+    const updateBankItemProgress = (sourceId, questionId, patch) => {
+      let deltaPracticed = 0
+      setBankItems(cur => cur.map(item => {
+        if (item.source_id !== sourceId || item.id !== questionId) return item
+        const wasPracticed = Boolean(item.practiced)
+        const nextPracticed = Boolean(patch.practiced)
+        if (!wasPracticed && nextPracticed) deltaPracticed += 1
+        else if (wasPracticed && !nextPracticed) deltaPracticed -= 1
+        return { ...item, ...patch }
+      }))
+      if (deltaPracticed !== 0) {
+        setBankPracticedTotal(cur => Math.max(0, cur + deltaPracticed))
+      }
+    }
+
+    const markQuestionPracticed = async (item, { last_answer, last_correct } = {}) => {
+      const key = `${item.source_id}\0${item.id}`
+      setProgressBusyKey(key)
+      try {
+        const saved = await rpc(ctx, 'progressMark', {
+          source_id: item.source_id,
+          question_id: item.id,
+          course_code: item.course_code,
+          last_answer,
+          last_correct,
+        })
+        updateBankItemProgress(item.source_id, item.id, {
+          practiced: true,
+          practice_count: Number(saved?.practice_count ?? (item.practice_count || 0) + 1),
+          last_answer: saved?.last_answer ?? (last_answer ?? item.last_answer ?? ''),
+          last_correct: saved?.last_correct !== undefined ? saved.last_correct : (last_correct === undefined ? item.last_correct : (last_correct ? 1 : 0)),
+          last_practiced_at: saved?.last_practiced_at ?? new Date().toISOString(),
+        })
+      } catch {} finally {
+        setProgressBusyKey('')
+      }
+    }
+
+    const toggleQuestionPracticed = async item => {
+      const key = `${item.source_id}\0${item.id}`
+      setProgressBusyKey(key)
+      try {
+        if (item.practiced) {
+          await rpc(ctx, 'progressUnmark', { source_id: item.source_id, question_id: item.id })
+          updateBankItemProgress(item.source_id, item.id, {
+            practiced: false,
+            practice_count: 0,
+            last_answer: '',
+            last_correct: null,
+            last_practiced_at: null,
+          })
+        } else {
+          const saved = await rpc(ctx, 'progressMark', {
+            source_id: item.source_id,
+            question_id: item.id,
+            course_code: item.course_code,
+          })
+          updateBankItemProgress(item.source_id, item.id, {
+            practiced: true,
+            practice_count: Number(saved?.practice_count ?? 1),
+            last_practiced_at: saved?.last_practiced_at ?? new Date().toISOString(),
+          })
+        }
+      } catch {} finally {
+        setProgressBusyKey('')
+      }
+    }
 
     const pdfTemplates = useMemo(() => state.templates.filter(item => item.kind === 'pdf'), [state.templates])
     const courseTaxonomy = useMemo(() => {
@@ -1576,6 +1853,240 @@ export function apply(ctx) {
           h(RichMath, { text: draft.question.answer.md }))))
       : null
 
+    const renderInteractiveBody = (question, sourceId, courseCode, attemptKey, {
+      onObjectiveChecked,
+      onSelfCorrect,
+      onSelfWrong,
+      showSelfGrade = false,
+      isMistake = false,
+      practiced = false,
+      busy = false,
+    } = {}) => {
+      const q = question ?? {}
+      const options = Array.isArray(q.options) ? q.options : []
+      const isMulti = q.type === 'multi'
+      const isSingle = q.type === 'single'
+      const isChoice = (isSingle || isMulti) && options.length > 0
+      const attempt = practiceMap[attemptKey] ?? { selected: [], submitted: false, correct: null, draft: '', showAnswer: false }
+      const expectedKeys = isChoice ? extractOptionKeys(q.answer?.md, options) : []
+      const expectedSet = new Set(expectedKeys)
+      const selectedSet = new Set(attempt.selected ?? [])
+      const answerVisible = Boolean(attempt.showAnswer)
+
+      const setAttempt = patch => setPracticeMap(cur => ({
+        ...cur,
+        [attemptKey]: { ...(cur[attemptKey] ?? { selected: [], submitted: false, correct: null, draft: '', showAnswer: false }), ...patch },
+      }))
+
+      const resetAttempt = () => setPracticeMap(cur => {
+        const next = { ...cur }
+        delete next[attemptKey]
+        return next
+      })
+
+      const handleSingleSelect = key => {
+        const nextSelected = [key]
+        const correct = expectedKeys.length ? (expectedKeys.length === 1 && expectedKeys[0] === key) : null
+        setAttempt({ selected: nextSelected, submitted: true, correct, showAnswer: true })
+        onObjectiveChecked?.({ selected: nextSelected, correct })
+      }
+
+      const handleMultiToggle = key => {
+        if (attempt.submitted) return
+        const next = selectedSet.has(key)
+          ? (attempt.selected ?? []).filter(k => k !== key)
+          : [...(attempt.selected ?? []), key]
+        setAttempt({ selected: next })
+      }
+
+      const handleMultiSubmit = () => {
+        const chosen = [...selectedSet].sort()
+        const correct = expectedKeys.length
+          ? (chosen.length === expectedKeys.length && chosen.every(k => expectedSet.has(k)))
+          : null
+        setAttempt({ submitted: true, correct, showAnswer: true })
+        onObjectiveChecked?.({ selected: chosen, correct })
+      }
+
+      return h(React.Fragment, null,
+        h(RichMath, { text: q.stem?.md ?? '' }),
+        h(QuestionFigures, { sourceId, courseCode, figures: q.stem?.figures }),
+
+        isChoice ? h('div', { className: 'dsh-study-opts' },
+          options.map(o => {
+            const keyUpper = String(o.key || '').toUpperCase()
+            const chosen = selectedSet.has(keyUpper)
+            const isRightOption = expectedSet.has(keyUpper)
+            let stateAttr
+            if (attempt.submitted && expectedKeys.length) {
+              if (chosen && isRightOption) stateAttr = 'correct'
+              else if (chosen && !isRightOption) stateAttr = 'wrong'
+              else if (!chosen && isRightOption) stateAttr = 'missed'
+            } else if (chosen) {
+              stateAttr = 'selected'
+            }
+            return h('button', {
+              key: o.key,
+              type: 'button',
+              className: 'dsh-study-opt',
+              'data-state': stateAttr,
+              onClick: () => (isSingle ? handleSingleSelect(keyUpper) : handleMultiToggle(keyUpper)),
+            },
+            h('span', { className: 'dsh-study-opt-key' }, o.key),
+            h('div', { style: { flex: 1, minWidth: 0 } },
+              h(RichMath, { text: o.md }),
+              h(QuestionFigures, { sourceId, courseCode, figures: o.figures })))
+          })) : null,
+
+        isMulti && !attempt.submitted ? h('div', { className: 'dsh-study-row', style: { marginTop: 8 } },
+          h('button', {
+            type: 'button', className: 'dsh-study-btn sm primary',
+            disabled: !(attempt.selected?.length),
+            onClick: handleMultiSubmit,
+          }, '提交多选答案')) : null,
+
+        !isChoice ? h('div', { className: 'dsh-study-practice-box' },
+          q.type === 'blank'
+            ? h('input', {
+              className: 'dsh-study-input',
+              placeholder: '输入你的填空答案（选填），完成后点击核对答案…',
+              value: attempt.draft ?? '',
+              onChange: e => setAttempt({ draft: e.target.value }),
+              onKeyDown: e => { if (e.key === 'Enter') setAttempt({ showAnswer: true }) },
+            })
+            : h('textarea', {
+              className: 'dsh-study-textarea',
+              style: { minHeight: 58 },
+              placeholder: '可在此写下关键步骤或结论（选填），完成后点击核对答案与解析…',
+              value: attempt.draft ?? '',
+              onChange: e => setAttempt({ draft: e.target.value }),
+            })) : null,
+
+        h('div', { className: 'dsh-study-row', style: { marginTop: 10 } },
+          h('button', {
+            type: 'button',
+            className: `dsh-study-btn sm${answerVisible ? '' : ' ghost'}`,
+            onClick: () => setAttempt({ showAnswer: !answerVisible }),
+          }, answerVisible ? '收起答案与解析' : '核对答案与解析'),
+          attempt.submitted && attempt.correct === true ? h('span', { className: 'dsh-study-tag ok' }, '回答正确') : null,
+          attempt.submitted && attempt.correct === false ? h('span', { className: 'dsh-study-tag warn' },
+            `回答有误${expectedKeys.length ? ` · 正确答案 ${expectedKeys.join('')}` : ''}`) : null,
+          (attempt.submitted || attempt.draft || attempt.showAnswer) ? h('button', {
+            type: 'button', className: 'dsh-study-btn sm ghost',
+            onClick: resetAttempt,
+          }, h(Icon.RotateCcw, { size: 12 }), '重做本题') : null),
+
+        answerVisible ? h('div', { className: 'dsh-study-answer-panel' },
+          h('div', null,
+            h('strong', null, '答案：'),
+            h(RichMath, { text: q.answer?.md ?? '' }),
+            h(QuestionFigures, { sourceId, courseCode, figures: q.answer?.figures })),
+          q.solution?.md ? h('div', null,
+            h('strong', null, '解析：'),
+            h(RichMath, { text: q.solution.md }),
+            h(QuestionFigures, { sourceId, courseCode, figures: q.solution?.figures })) : null,
+          showSelfGrade ? h('div', { className: 'dsh-study-row', style: { paddingTop: 4, borderTop: '1px solid var(--s-border)' } },
+            (!isChoice || attempt.correct === null) ? h('button', {
+              type: 'button',
+              className: `dsh-study-btn sm${practiced ? ' done' : ''}`,
+              disabled: busy,
+              onClick: () => onSelfCorrect?.(attempt.draft),
+            }, h(Icon.Check, { size: 13 }), '我做对了（标为已做）') : null,
+            (!isChoice || attempt.correct === false || attempt.correct === null) ? h('button', {
+              type: 'button',
+              className: 'dsh-study-btn sm',
+              disabled: busy,
+              onClick: () => onSelfWrong?.(attempt.draft),
+            }, isMistake ? '做错了（再记一次错题）' : '做错了（记入错题并标已做）') : null) : null) : null)
+    }
+
+    const renderBankCard = (item, idx) => {
+      const key = `${item.source_id}\0${item.id}`
+      const isMistake = mistakeKeySet.has(key)
+      const isReported = feedbackKeySet.has(key)
+      const inBasket = basket.some(x => `${x.source_id}\0${x.question_id}` === key)
+      const isProgressBusy = progressBusyKey === key
+      const globalNum = (bankPage - 1) * bankPageSize + idx + 1
+      return h('article', { className: bankViewMode === 'focus' ? 'dsh-study-focus-card' : 'dsh-study-q', key },
+        h('div', { className: 'dsh-study-between', style: { marginBottom: 8 } },
+          h('div', { className: 'dsh-study-row' },
+            h('span', { className: 'dsh-study-muted', style: { fontWeight: 600 } }, `#${globalNum}`),
+            h('span', { className: 'dsh-study-tag' }, TYPE_LABEL[item.type] ?? '解答题'),
+            h('span', { className: 'dsh-study-tag' }, ORIGIN_LABEL[item.answer_origin] ?? '参考答案'),
+            item.practiced ? h('span', { className: 'dsh-study-tag ok' },
+              item.last_correct === 1
+                ? '已做 · 正确'
+                : item.last_correct === 0
+                  ? '已做 · 待巩固'
+                  : (item.practice_count > 1 ? `已做 ${item.practice_count} 次` : '已做过')) : null,
+            h('span', { className: 'dsh-study-muted' }, `难度 ${item.difficulty}/5${item.source_ref ? ` · ${item.source_ref}` : ''}`)),
+          h('div', { className: 'dsh-study-row' },
+            h('button', {
+              type: 'button',
+              className: `dsh-study-btn sm${item.practiced ? ' done' : ''}`,
+              disabled: isProgressBusy,
+              title: item.practiced ? '点击取消「已做过」标记' : '标记为已做过',
+              onClick: () => toggleQuestionPracticed(item),
+            }, h(Icon.Check, { size: 13 }), item.practiced ? '已做过' : '标为已做'),
+            h('button', {
+              type: 'button', className: `dsh-study-btn sm${inBasket ? ' primary' : ''}`,
+              onClick: () => toggleBasket(item),
+            }, inBasket ? '已加入自选' : '加入自选卷'),
+            h('button', {
+              type: 'button', className: 'dsh-study-btn sm', disabled: state.busy,
+              onClick: () => call('mistakeMark', { source_id: item.source_id, question_id: item.id }, '已记入错题本'),
+            }, isMistake ? '再记一次错题' : '记入错题'),
+            h('button', {
+              type: 'button', className: 'dsh-study-btn sm ghost', title: '反馈本题题干、解析或图片问题',
+              onClick: () => openFeedbackModal({
+                source_id: item.source_id,
+                question_id: item.id,
+                course_code: item.course_code,
+                source_ref: item.source_ref,
+                stem_md: item.question?.stem?.md,
+              }),
+            }, h(Icon.Flag, { size: 13 }), isReported ? '已反馈' : '反馈'))),
+
+        renderInteractiveBody(item.question, item.source_id, item.course_code, key, {
+          showSelfGrade: true,
+          isMistake,
+          practiced: Boolean(item.practiced),
+          busy: state.busy || isProgressBusy,
+          onObjectiveChecked: ({ selected, correct }) => {
+            markQuestionPracticed(item, { last_answer: selected.join(','), last_correct: correct })
+          },
+          onSelfCorrect: draft => {
+            markQuestionPracticed(item, { last_answer: draft, last_correct: true })
+          },
+          onSelfWrong: async draft => {
+            await call('mistakeMark', {
+              source_id: item.source_id,
+              question_id: item.id,
+              wrong_attempt_md: draft || '',
+            }, '已记入错题本')
+            await markQuestionPracticed(item, { last_answer: draft, last_correct: false })
+          },
+        }))
+    }
+
+    const bankTotalPages = Math.max(1, Math.ceil(bankTotal / bankPageSize))
+    const safeFocusIndex = Math.min(Math.max(0, focusIndex), Math.max(0, bankItems.length - 1))
+    const focusGlobalIndex = (bankPage - 1) * bankPageSize + safeFocusIndex + 1
+
+    const stepFocus = delta => {
+      const nextIdx = safeFocusIndex + delta
+      if (nextIdx >= 0 && nextIdx < bankItems.length) {
+        setFocusIndex(nextIdx)
+        bodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+        return
+      }
+      if (delta > 0 && bankPage < bankTotalPages) {
+        loadBankQuestions({ page: bankPage + 1, focusIndex: 0, scrollTop: true })
+      } else if (delta < 0 && bankPage > 1) {
+        loadBankQuestions({ page: bankPage - 1, focusIndex: 'last', scrollTop: true })
+      }
+    }
+
     const bankAndMistakeView = h('div', { style: { maxWidth: 960, margin: '0 auto' } },
       h('div', { className: 'dsh-study-between', style: { marginBottom: 18 } },
         h('div', { className: 'dsh-study-seg auto' },
@@ -1606,13 +2117,13 @@ export function apply(ctx) {
               h('div', null, '尚未下载课程题库'),
               h('button', { type: 'button', className: 'dsh-study-btn primary', onClick: () => setTab('sources') }, '前往题库管理下载'))
             : h(React.Fragment, null,
-              h('div', { className: 'dsh-study-row', style: { marginBottom: 14 } },
+              h('div', { className: 'dsh-study-row', style: { marginBottom: 10 } },
                 h(NiceSelect, {
                   value: bankCourse ?? '',
                   placeholder: '全部课程',
                   searchPlaceholder: '搜索课程名称…',
                   wide: true,
-                  style: { width: 210, flexShrink: 0 },
+                  style: { width: 200, flexShrink: 0 },
                   options: [
                     { value: '', label: '全部课程', meta: `${installedCourses.reduce((sum, c) => sum + Number(c.total || 0), 0)} 题` },
                     ...installedCourses.map(c => ({ value: c.code, label: c.name, meta: `${c.total} 题` })),
@@ -1620,74 +2131,136 @@ export function apply(ctx) {
                   onChange: code => {
                     setBankCourse(code)
                     setBankKps([])
-                    loadBankQuestions({ course: code, kps: [] })
+                    loadBankQuestions({ course: code, kps: [], page: 1 })
                   },
                 }),
                 bankTaxonomy.length ? h(KpMultiSelect, {
                   nodes: bankTaxonomy,
                   value: bankKps,
                   placeholder: '筛选知识点（可多选）',
-                  style: { width: 240, flexShrink: 0 },
+                  style: { width: 220, flexShrink: 0 },
                   onChange: kps => {
                     setBankKps(kps)
-                    loadBankQuestions({ kps })
+                    loadBankQuestions({ kps, page: 1 })
                   },
                 }) : null,
+                h(NiceSelect, {
+                  value: bankType,
+                  placeholder: '全部题型',
+                  searchable: false,
+                  style: { width: 118, flexShrink: 0 },
+                  options: [
+                    { value: '', label: '全部题型' },
+                    ...Object.entries(TYPE_LABEL).map(([val, label]) => ({ value: val, label })),
+                  ],
+                  onChange: nextType => {
+                    setBankType(nextType)
+                    loadBankQuestions({ type: nextType, page: 1 })
+                  },
+                }),
                 h('input', {
                   className: 'dsh-study-input', style: { flex: 1, minWidth: 160 },
                   placeholder: '搜索题干、知识点、公式或真题年份…', value: bankQuery,
                   onChange: e => {
                     const next = e.target.value
                     setBankQuery(next)
-                    if (!next.trim()) loadBankQuestions({ query: '' })
+                    if (!next.trim()) loadBankQuestions({ query: '', page: 1 })
                   },
-                  onKeyDown: e => { if (e.key === 'Enter') loadBankQuestions() },
+                  onKeyDown: e => { if (e.key === 'Enter') loadBankQuestions({ page: 1 }) },
                 }),
-                h('button', { type: 'button', className: 'dsh-study-btn primary', onClick: () => loadBankQuestions() },
+                h('button', { type: 'button', className: 'dsh-study-btn primary', disabled: bankLoading, onClick: () => loadBankQuestions({ page: 1 }) },
                   h(Icon.Search, { size: 14 }), '搜索')),
 
+              h('div', { className: 'dsh-study-browse-meta' },
+                h('div', { className: 'dsh-study-row' },
+                  h('div', { className: 'dsh-study-seg auto' },
+                    [
+                      ['all', `全部 (${bankAllTotal})`],
+                      ['unpracticed', `未做 (${Math.max(0, bankAllTotal - bankPracticedTotal)})`],
+                      ['practiced', `已做过 (${bankPracticedTotal})`],
+                    ].map(([val, label]) => h('button', {
+                      key: val, type: 'button',
+                      'aria-pressed': bankPracticeFilter === val,
+                      onClick: () => {
+                        setBankPracticeFilter(val)
+                        loadBankQuestions({ practice: val, page: 1 })
+                      },
+                    }, label))),
+                  bankAllTotal > 0 ? h('span', { className: 'dsh-study-muted' },
+                    `完成度 ${Math.round((bankPracticedTotal / bankAllTotal) * 100)}%`) : null),
+                h('div', { className: 'dsh-study-row' },
+                  bankViewMode === 'list' && bankTotal > 0 ? h('div', { className: 'dsh-study-row', style: { gap: 4 } },
+                    h('button', {
+                      type: 'button', className: 'dsh-study-page-btn', title: '上一页',
+                      disabled: bankLoading || bankPage <= 1,
+                      onClick: () => loadBankQuestions({ page: bankPage - 1 }),
+                    }, h(Icon.ChevronLeft, { size: 14 })),
+                    h('span', { className: 'dsh-study-muted', style: { padding: '0 4px', fontVariantNumeric: 'tabular-nums' } },
+                      `${bankPage} / ${bankTotalPages} 页`),
+                    h('button', {
+                      type: 'button', className: 'dsh-study-page-btn', title: '下一页',
+                      disabled: bankLoading || bankPage >= bankTotalPages,
+                      onClick: () => loadBankQuestions({ page: bankPage + 1 }),
+                    }, h(Icon.ChevronRight, { size: 14 }))) : null,
+                  h('div', { className: 'dsh-study-seg auto' },
+                    h('button', {
+                      type: 'button',
+                      'aria-pressed': bankViewMode === 'list',
+                      onClick: () => setBankViewMode('list'),
+                    }, h(Icon.List, { size: 13, style: { verticalAlign: '-2px', marginRight: 4 } }), '列表模式'),
+                    h('button', {
+                      type: 'button',
+                      'aria-pressed': bankViewMode === 'focus',
+                      onClick: () => { setBankViewMode('focus'); setFocusIndex(0) },
+                    }, h(Icon.BookOpen, { size: 13, style: { verticalAlign: '-2px', marginRight: 4 } }), '刷题模式')))),
+
               bankItems.length
-                ? bankItems.map(item => {
-                  const key = `${item.source_id}\0${item.id}`
-                  const isMistake = mistakeKeySet.has(key)
-                  const isReported = feedbackKeySet.has(key)
-                  const inBasket = basket.some(x => `${x.source_id}\0${x.question_id}` === key)
-                  return h('article', { className: 'dsh-study-q', key },
-                    h('div', { className: 'dsh-study-between', style: { marginBottom: 8 } },
-                      h('div', { className: 'dsh-study-row' },
-                        h('span', { className: 'dsh-study-tag' }, TYPE_LABEL[item.type] ?? '解答题'),
-                        h('span', { className: 'dsh-study-tag' }, ORIGIN_LABEL[item.answer_origin] ?? '参考答案'),
-                        h('span', { className: 'dsh-study-muted' }, `难度 ${item.difficulty}/5${item.source_ref ? ` · ${item.source_ref}` : ''}`)),
+                ? (bankViewMode === 'focus'
+                  ? h('div', null,
+                    h('div', { className: 'dsh-study-focus-bar' },
+                      h('span', { className: 'dsh-study-muted' }, `逐题刷题 · 第 ${focusGlobalIndex} / ${bankTotal} 题`),
                       h('div', { className: 'dsh-study-row' },
                         h('button', {
-                          type: 'button', className: `dsh-study-btn sm${inBasket ? ' primary' : ''}`,
-                          onClick: () => toggleBasket(item),
-                        }, inBasket ? '已加入自选' : '加入自选卷'),
+                          type: 'button', className: 'dsh-study-btn sm',
+                          disabled: bankLoading || (bankPage <= 1 && safeFocusIndex <= 0),
+                          onClick: () => stepFocus(-1),
+                        }, h(Icon.ChevronLeft, { size: 14 }), '上一题'),
                         h('button', {
-                          type: 'button', className: 'dsh-study-btn sm', disabled: state.busy,
-                          onClick: () => call('mistakeMark', { source_id: item.source_id, question_id: item.id }, '已记入错题本'),
-                        }, isMistake ? '再记一次错题' : '记入错题'),
+                          type: 'button', className: 'dsh-study-btn sm primary',
+                          disabled: bankLoading || (bankPage >= bankTotalPages && safeFocusIndex >= bankItems.length - 1),
+                          onClick: () => stepFocus(1),
+                        }, '下一题', h(Icon.ChevronRight, { size: 14 })))),
+                    renderBankCard(bankItems[safeFocusIndex], safeFocusIndex),
+                    h('div', { className: 'dsh-study-between', style: { marginTop: 12 } },
+                      h('span', { className: 'dsh-study-muted' }, `第 ${bankPage} / ${bankTotalPages} 页`),
+                      h('div', { className: 'dsh-study-row' },
                         h('button', {
-                          type: 'button', className: 'dsh-study-btn sm ghost', title: '反馈本题题干、解析或图片问题',
-                          onClick: () => openFeedbackModal({
-                            source_id: item.source_id,
-                            question_id: item.id,
-                            course_code: item.course_code,
-                            source_ref: item.source_ref,
-                            stem_md: item.question?.stem?.md,
-                          }),
-                        }, h(Icon.Flag, { size: 13 }), isReported ? '已反馈' : '反馈'))),
-                    h(RichMath, { text: item.question?.stem?.md ?? '' }),
-                    item.question?.options?.length ? h('div', { className: 'dsh-study-grid2', style: { marginTop: 8 } },
-                      item.question.options.map(o => h('div', { key: o.key, className: 'dsh-study-row', style: { alignItems: 'baseline' } },
-                        h('strong', null, `${o.key}.`), h(RichMath, { text: o.md })))) : null,
-                    h('details', { className: 'dsh-study-details', style: { marginTop: 10 } },
-                      h('summary', null, '查看答案与解析'),
-                      h('div', { className: 'dsh-study-soft dsh-study-stack', style: { marginTop: 8 } },
-                        h('div', null, h('strong', null, '答案：'), h(RichMath, { text: item.question?.answer?.md ?? '' })),
-                        item.question?.solution?.md ? h('div', null, h('strong', null, '解析：'), h(RichMath, { text: item.question.solution.md })) : null)))
-                })
-                : h('div', { className: 'dsh-study-empty' }, '没有找到匹配的题目，换个关键词或课程试试'),
+                          type: 'button', className: 'dsh-study-btn sm',
+                          disabled: bankLoading || (bankPage <= 1 && safeFocusIndex <= 0),
+                          onClick: () => stepFocus(-1),
+                        }, h(Icon.ChevronLeft, { size: 14 }), '上一题'),
+                        h('button', {
+                          type: 'button', className: 'dsh-study-btn sm primary',
+                          disabled: bankLoading || (bankPage >= bankTotalPages && safeFocusIndex >= bankItems.length - 1),
+                          onClick: () => stepFocus(1),
+                        }, '下一题', h(Icon.ChevronRight, { size: 14 })))))
+                  : h(React.Fragment, null,
+                    bankItems.map((item, idx) => renderBankCard(item, idx)),
+                    h(Pager, {
+                      page: bankPage,
+                      pageSize: bankPageSize,
+                      total: bankTotal,
+                      jumpValue: bankJump,
+                      onJumpChange: setBankJump,
+                      disabled: bankLoading,
+                      onPageChange: nextPage => loadBankQuestions({ page: nextPage, scrollTop: true }),
+                      onPageSizeChange: nextSize => {
+                        setBankPageSize(nextSize)
+                        loadBankQuestions({ pageSize: nextSize, page: 1, scrollTop: true })
+                      },
+                    })))
+                : h('div', { className: 'dsh-study-empty' },
+                  bankLoading ? '正在加载题目…' : (bankPracticeFilter === 'unpracticed' && bankAllTotal > 0 ? '当前筛选下的题目已全部做过！' : '没有找到匹配的题目，换个关键词或筛选条件试试')),
 
               basket.length ? h('div', { className: 'dsh-study-basket-bar' },
                 h('strong', null, `已自选 ${basket.length} 道题目`),
@@ -1703,70 +2276,100 @@ export function apply(ctx) {
                   }, '自选题生成 PPT'))) : null))
         : (() => {
           const mq = mistakeQuery.trim().toLowerCase()
-          const filteredMistakes = mq
-            ? state.mistakes.filter(m => {
-              const hay = [
-                courseNameMap.get(m.course_code) ?? '',
-                m.course_code ?? '',
-                m.question?.stem?.md ?? '',
-                m.question?.answer?.md ?? '',
-                m.question?.solution?.md ?? '',
-                m.reflection_md ?? '',
-                ...(m.error_tags ?? []),
-              ].join(' ').toLowerCase()
-              return mq.split(/\s+/).every(term => hay.includes(term))
-            })
-            : state.mistakes
+          const nowMs = Date.now()
+          const filteredMistakes = state.mistakes.filter(m => {
+            if (mistakeStatusFilter === 'due' && !(Date.parse(m.next_review_at) <= nowMs)) return false
+            if (['unmastered', 'reviewing', 'mastered'].includes(mistakeStatusFilter) && m.status !== mistakeStatusFilter) return false
+            if (!mq) return true
+            const hay = [
+              courseNameMap.get(m.course_code) ?? '',
+              m.course_code ?? '',
+              m.question?.stem?.md ?? '',
+              m.question?.answer?.md ?? '',
+              m.question?.solution?.md ?? '',
+              m.reflection_md ?? '',
+              ...(m.error_tags ?? []),
+            ].join(' ').toLowerCase()
+            return mq.split(/\s+/).every(term => hay.includes(term))
+          })
+          const mistakeTotalPages = Math.max(1, Math.ceil(filteredMistakes.length / mistakePageSize))
+          const safeMistakePage = Math.min(Math.max(1, mistakePage), mistakeTotalPages)
+          const pagedMistakes = filteredMistakes.slice((safeMistakePage - 1) * mistakePageSize, safeMistakePage * mistakePageSize)
           return h('div', null,
             h('div', { className: 'dsh-study-stats' },
               h('div', { className: 'dsh-study-stat' }, h('span', null, '今日待复习'), h('strong', null, dueCount)),
               h('div', { className: 'dsh-study-stat' }, h('span', null, '尚未掌握'), h('strong', null, unmasteredCount)),
               h('div', { className: 'dsh-study-stat' }, h('span', null, '全部错题'), h('strong', null, state.mistakes.length))),
-            state.mistakes.length ? h('div', { className: 'dsh-study-row', style: { marginBottom: 14 } },
-              h('input', {
-                className: 'dsh-study-input', style: { flex: 1, minWidth: 180 },
-                placeholder: '搜索错题题干、解析、课程或错因标签…', value: mistakeQuery,
-                onChange: e => setMistakeQuery(e.target.value),
-              }),
-              mistakeQuery ? h('button', {
-                type: 'button', className: 'dsh-study-btn sm ghost',
-                onClick: () => setMistakeQuery(''),
-              }, '清空') : null) : null,
-            filteredMistakes.length
-              ? filteredMistakes.map(m => h('article', { className: 'dsh-study-q', key: m.mistake_id },
-                h('div', { className: 'dsh-study-between', style: { marginBottom: 8 } },
-                  h('div', { className: 'dsh-study-row' },
-                    h('span', { className: 'dsh-study-tag accent' }, courseNameMap.get(m.course_code) ?? m.course_code),
-                    h('span', { className: `dsh-study-tag ${m.status === 'mastered' ? 'ok' : m.status === 'unmastered' ? 'warn' : ''}` },
-                      STATUS_LABEL[m.status] ?? '未掌握'),
-                    h('span', { className: 'dsh-study-muted' }, `错 ${m.wrong_count} 次`),
-                    ...(m.error_tags ?? []).map(tag => h('span', { key: tag, className: 'dsh-study-tag' }, tag))),
-                  h('div', { className: 'dsh-study-row' },
-                    ...REVIEW_ACTIONS.map(([rating, label]) => h('button', {
-                      key: rating, type: 'button', className: 'dsh-study-btn sm', disabled: state.busy,
-                      onClick: () => call('mistakeReview', { mistake_id: m.mistake_id, rating }, `已记录：${label}`),
-                    }, label)),
-                    h('button', {
-                      type: 'button', className: 'dsh-study-icon-btn', title: '反馈题目问题',
-                      onClick: () => openFeedbackModal({
-                        source_id: m.source_id,
-                        question_id: m.question_id,
-                        course_code: m.course_code,
-                        source_ref: m.question?.source?.ref,
-                        stem_md: m.question?.stem?.md,
-                      }),
-                    }, h(Icon.Flag, { size: 14 })),
-                    h('button', {
-                      type: 'button', className: 'dsh-study-icon-btn', title: '移出错题本',
-                      onClick: () => call('mistakeDelete', { mistake_id: m.mistake_id }, '已移出错题本'),
-                    }, h(Icon.Trash2, { size: 14 })))),
-                h(RichMath, { text: m.question?.stem?.md ?? '' }),
-                m.reflection_md ? h('div', { className: 'dsh-study-muted', style: { marginTop: 6 } }, `反思笔记：${m.reflection_md}`) : null,
-                h('details', { className: 'dsh-study-details', style: { marginTop: 8 } },
-                  h('summary', null, '查看答案与解析'),
-                  h('div', { className: 'dsh-study-soft dsh-study-stack', style: { marginTop: 8 } },
-                    h('div', null, h('strong', null, '答案：'), h(RichMath, { text: m.question?.answer?.md ?? '' })),
-                    m.question?.solution?.md ? h('div', null, h('strong', null, '解析：'), h(RichMath, { text: m.question.solution.md })) : null))))
+            state.mistakes.length ? h('div', { className: 'dsh-study-stack', style: { marginBottom: 14 } },
+              h('div', { className: 'dsh-study-row' },
+                h('input', {
+                  className: 'dsh-study-input', style: { flex: 1, minWidth: 180 },
+                  placeholder: '搜索错题题干、解析、课程或错因标签…', value: mistakeQuery,
+                  onChange: e => { setMistakeQuery(e.target.value); setMistakePage(1) },
+                }),
+                mistakeQuery ? h('button', {
+                  type: 'button', className: 'dsh-study-btn sm ghost',
+                  onClick: () => { setMistakeQuery(''); setMistakePage(1) },
+                }, '清空') : null),
+              h('div', { className: 'dsh-study-seg auto' },
+                [
+                  ['all', `全部 (${state.mistakes.length})`],
+                  ['due', `待复习 (${dueCount})`],
+                  ['unmastered', `未掌握 (${unmasteredCount})`],
+                  ['reviewing', '复习中'],
+                  ['mastered', '已掌握'],
+                ].map(([val, label]) => h('button', {
+                  key: val, type: 'button',
+                  'aria-pressed': mistakeStatusFilter === val,
+                  onClick: () => { setMistakeStatusFilter(val); setMistakePage(1) },
+                }, label)))) : null,
+            pagedMistakes.length
+              ? h(React.Fragment, null,
+                pagedMistakes.map(m => h('article', { className: 'dsh-study-q', key: m.mistake_id },
+                  h('div', { className: 'dsh-study-between', style: { marginBottom: 8 } },
+                    h('div', { className: 'dsh-study-row' },
+                      h('span', { className: 'dsh-study-tag accent' }, courseNameMap.get(m.course_code) ?? m.course_code),
+                      h('span', { className: `dsh-study-tag ${m.status === 'mastered' ? 'ok' : m.status === 'unmastered' ? 'warn' : ''}` },
+                        STATUS_LABEL[m.status] ?? '未掌握'),
+                      h('span', { className: 'dsh-study-muted' }, `错 ${m.wrong_count} 次`),
+                      ...(m.error_tags ?? []).map(tag => h('span', { key: tag, className: 'dsh-study-tag' }, tag))),
+                    h('div', { className: 'dsh-study-row' },
+                      ...REVIEW_ACTIONS.map(([rating, label]) => h('button', {
+                        key: rating, type: 'button', className: 'dsh-study-btn sm', disabled: state.busy,
+                        onClick: () => call('mistakeReview', { mistake_id: m.mistake_id, rating }, `已记录：${label}`),
+                      }, label)),
+                      h('button', {
+                        type: 'button', className: 'dsh-study-icon-btn', title: '反馈题目问题',
+                        onClick: () => openFeedbackModal({
+                          source_id: m.source_id,
+                          question_id: m.question_id,
+                          course_code: m.course_code,
+                          source_ref: m.question?.source?.ref,
+                          stem_md: m.question?.stem?.md,
+                        }),
+                      }, h(Icon.Flag, { size: 14 })),
+                      h('button', {
+                        type: 'button', className: 'dsh-study-icon-btn', title: '移出错题本',
+                        onClick: () => call('mistakeDelete', { mistake_id: m.mistake_id }, '已移出错题本'),
+                      }, h(Icon.Trash2, { size: 14 })))),
+                  renderInteractiveBody(m.question, m.source_id, m.course_code, `mistake:${m.mistake_id}`),
+                  m.reflection_md ? h('div', { className: 'dsh-study-muted', style: { marginTop: 6 } }, `反思笔记：${m.reflection_md}`) : null)),
+                h(Pager, {
+                  page: safeMistakePage,
+                  pageSize: mistakePageSize,
+                  total: filteredMistakes.length,
+                  jumpValue: mistakeJump,
+                  onJumpChange: setMistakeJump,
+                  onPageChange: nextPage => {
+                    setMistakePage(nextPage)
+                    bodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+                  },
+                  onPageSizeChange: nextSize => {
+                    setMistakePageSize(nextSize)
+                    setMistakePage(1)
+                    bodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+                  },
+                }))
               : h('div', { className: 'dsh-study-empty' }, state.mistakes.length ? '未找到匹配的错题' : '暂无错题'))
         })())
 
@@ -1796,17 +2399,47 @@ export function apply(ctx) {
         : [...cur, { source_id: sourceId, code }])
     }
 
+    const togglePageCourses = (sourceId, coursesOnPage) => {
+      const codesOnPage = coursesOnPage.map(c => c.course_code)
+      const allChecked = codesOnPage.length > 0 && codesOnPage.every(code =>
+        checkedCourses.some(x => x.source_id === sourceId && x.code === code))
+      if (allChecked) {
+        const drop = new Set(codesOnPage)
+        setCheckedCourses(cur => cur.filter(x => !(x.source_id === sourceId && drop.has(x.code))))
+      } else {
+        setCheckedCourses(cur => {
+          const existing = new Set(cur.filter(x => x.source_id === sourceId).map(x => x.code))
+          const additions = codesOnPage.filter(code => !existing.has(code)).map(code => ({ source_id: sourceId, code }))
+          return [...cur, ...additions]
+        })
+      }
+    }
+
     const sourcesView = h('div', { style: { maxWidth: 920, margin: '0 auto' }, className: 'dsh-study-stack' },
       h('div', { className: 'dsh-study-between', style: { marginBottom: 4 } },
         h('strong', { style: { fontSize: 15 } }, '题库源'),
         h('div', { className: 'dsh-study-row' },
+          h('div', { className: 'dsh-study-seg auto' },
+            [
+              ['all', '全部'],
+              ['installed', '已下载'],
+              ['uninstalled', '未下载'],
+            ].map(([val, label]) => h('button', {
+              key: val, type: 'button',
+              'aria-pressed': sourceCourseStatus === val,
+              onClick: () => { setSourceCourseStatus(val); setSourcePageMap({}) },
+            }, label))),
           h('input', {
             className: 'dsh-study-input',
             style: { width: 220, height: 34 },
             placeholder: '搜索课程名称或编号…',
             value: sourceCourseQuery,
-            onChange: e => setSourceCourseQuery(e.target.value),
+            onChange: e => { setSourceCourseQuery(e.target.value); setSourcePageMap({}) },
           }),
+          sourceCourseQuery ? h('button', {
+            type: 'button', className: 'dsh-study-btn sm ghost',
+            onClick: () => { setSourceCourseQuery(''); setSourcePageMap({}) },
+          }, '清空') : null,
           h('button', { type: 'button', className: 'dsh-study-btn', onClick: () => setShowAddSource(v => !v) },
             h(Icon.Plus, { size: 15 }), showAddSource ? '收起' : '添加题库源'))),
 
@@ -1858,15 +2491,25 @@ export function apply(ctx) {
       ...uniqueSources.map(src => {
         const pickedForSrc = checkedCourses.filter(x => x.source_id === src.source_id)
         const sq = sourceCourseQuery.trim().toLowerCase()
-        const visibleCourses = sq
-          ? src.courses.filter(c => `${c.course_name || ''} ${c.course_code || ''}`.toLowerCase().includes(sq))
-          : src.courses
+        const visibleCourses = src.courses.filter(c => {
+          const isDone = Boolean(c.installed || c.installed_elsewhere)
+          if (sourceCourseStatus === 'installed' && !isDone) return false
+          if (sourceCourseStatus === 'uninstalled' && isDone) return false
+          if (!sq) return true
+          return `${c.course_name || ''} ${c.course_code || ''}`.toLowerCase().includes(sq)
+        })
+        const totalSrcPages = Math.max(1, Math.ceil(visibleCourses.length / sourcePageSize))
+        const curSrcPage = Math.min(Math.max(1, sourcePageMap[src.source_id] ?? 1), totalSrcPages)
+        const pagedCourses = visibleCourses.slice((curSrcPage - 1) * sourcePageSize, curSrcPage * sourcePageSize)
+        const allPageChecked = pagedCourses.length > 0 && pagedCourses.every(c =>
+          checkedCourses.some(x => x.source_id === src.source_id && x.code === c.course_code))
         return h('section', { className: 'dsh-study-box dsh-study-stack', key: src.source_id },
           h('div', { className: 'dsh-study-between' },
             h('div', null,
               h('div', { className: 'dsh-study-row' },
                 h('strong', { style: { fontSize: 14.5 } }, src.name),
-                h('span', { className: 'dsh-study-tag' }, TRANSPORT_LABEL[src.transport] ?? '外部题库')),
+                h('span', { className: 'dsh-study-tag' }, TRANSPORT_LABEL[src.transport] ?? '外部题库'),
+                src.courses.length ? h('span', { className: 'dsh-study-muted' }, `共 ${src.courses.length} 门课程`) : null),
               h('div', { className: 'dsh-study-muted', style: { marginTop: 2 } }, src.location)),
             h('div', { className: 'dsh-study-row' },
               h('button', {
@@ -1881,6 +2524,7 @@ export function apply(ctx) {
                     course_codes: pickedForSrc.map(x => x.code),
                   }, `已完成 ${pickedForSrc.length} 门课程下载`)
                   setCheckedCourses(cur => cur.filter(x => x.source_id !== src.source_id))
+                  setBankSearched(false)
                 },
               }, h(Icon.Download, { size: 14 }), `下载所选（${pickedForSrc.length}）`) : null,
               !['ustc-official', 'ustc-gitlab'].includes(src.source_id) ? h('button', {
@@ -1890,30 +2534,50 @@ export function apply(ctx) {
 
           src.courses.length
             ? (visibleCourses.length
-              ? h('div', { className: 'dsh-study-table-wrap' },
-                h('table', { className: 'dsh-study-table' },
-                  h('thead', null, h('tr', null,
-                    h('th', { style: { width: 42 } }, '选择'),
-                    h('th', null, '课程名称'),
-                    h('th', { style: { width: 90 } }, '题目数'),
-                    h('th', { style: { width: 110 } }, '状态'))),
-                  h('tbody', null, visibleCourses.map(c => {
-                    const checked = checkedCourses.some(x => x.source_id === src.source_id && x.code === c.course_code)
-                    return h('tr', { key: c.course_code },
-                      h('td', null, h('input', {
-                        type: 'checkbox', checked,
-                        onChange: () => toggleCheckedCourse(src.source_id, c.course_code),
+              ? h(React.Fragment, null,
+                h('div', { className: 'dsh-study-table-wrap' },
+                  h('table', { className: 'dsh-study-table' },
+                    h('thead', null, h('tr', null,
+                      h('th', { style: { width: 42 } }, h('input', {
+                        type: 'checkbox',
+                        title: '全选本页课程',
+                        checked: allPageChecked,
+                        onChange: () => togglePageCourses(src.source_id, pagedCourses),
                       })),
-                      h('td', null, h('span', { style: { fontWeight: 500 } }, c.course_name || c.course_code)),
-                      h('td', null, `${c.total_questions} 题`),
-                      h('td', null, c.installed
-                        ? h('span', { className: 'dsh-study-tag ok' }, '已下载')
-                        : c.installed_elsewhere
-                          ? (c.update_available
-                            ? h('span', { className: 'dsh-study-tag accent', title: `本地已由「${c.installed_via_source_name}」下载，当前源有新版本` }, '可更新')
-                            : h('span', { className: 'dsh-study-tag ok', title: `已由「${c.installed_via_source_name}」下载，内容一致` }, '已下载'))
-                          : h('span', { className: 'dsh-study-tag' }, '未下载')))
-                  }))))
+                      h('th', null, '课程名称'),
+                      h('th', { style: { width: 110 } }, '编号'),
+                      h('th', { style: { width: 90 } }, '题目数'),
+                      h('th', { style: { width: 110 } }, '状态'))),
+                    h('tbody', null, pagedCourses.map(c => {
+                      const checked = checkedCourses.some(x => x.source_id === src.source_id && x.code === c.course_code)
+                      return h('tr', { key: c.course_code },
+                        h('td', null, h('input', {
+                          type: 'checkbox', checked,
+                          onChange: () => toggleCheckedCourse(src.source_id, c.course_code),
+                        })),
+                        h('td', null, h('span', { style: { fontWeight: 500 } }, c.course_name || c.course_code)),
+                        h('td', { className: 'dsh-study-muted' }, c.course_code),
+                        h('td', null, `${c.total_questions} 题`),
+                        h('td', null, c.installed
+                          ? h('span', { className: 'dsh-study-tag ok' }, '已下载')
+                          : c.installed_elsewhere
+                            ? (c.update_available
+                              ? h('span', { className: 'dsh-study-tag accent', title: `本地已由「${c.installed_via_source_name}」下载，当前源有新版本` }, '可更新')
+                              : h('span', { className: 'dsh-study-tag ok', title: `已由「${c.installed_via_source_name}」下载，内容一致` }, '已下载'))
+                            : h('span', { className: 'dsh-study-tag' }, '未下载')))
+                    })))),
+                h(Pager, {
+                  page: curSrcPage,
+                  pageSize: sourcePageSize,
+                  total: visibleCourses.length,
+                  jumpValue: sourceJumpMap[src.source_id] ?? '',
+                  onJumpChange: val => setSourceJumpMap(cur => ({ ...cur, [src.source_id]: val })),
+                  onPageChange: nextPage => setSourcePageMap(cur => ({ ...cur, [src.source_id]: nextPage })),
+                  onPageSizeChange: nextSize => {
+                    setSourcePageSize(nextSize)
+                    setSourcePageMap({})
+                  },
+                }))
               : h('div', { className: 'dsh-study-muted', style: { fontSize: 12.5, padding: '6px 2px' } }, '未匹配到相关课程'))
             : null)
       }))
@@ -2100,7 +2764,7 @@ export function apply(ctx) {
               'aria-selected': tab === id, onClick: () => setTab(id),
             }, id === 'bank' && dueCount ? `${label} · ${dueCount}` : label))))),
 
-      h('div', { className: 'dsh-study-body' },
+      h('div', { className: 'dsh-study-body', ref: bodyRef },
         state.error ? h('div', { className: 'dsh-study-banner err', role: 'alert' },
           h('span', null, state.error),
           h('button', { type: 'button', className: 'dsh-study-icon-btn', onClick: clearMessages }, h(Icon.X, { size: 14 }))) : null,
@@ -2336,4 +3000,36 @@ function moveItem(items, from, to) {
   const [item] = result.splice(from, 1)
   result.splice(to, 0, item)
   return result
+}
+
+function questionFigurePath(sourceId, courseCode, figPath) {
+  const rel = String(figPath ?? '').trim()
+  if (!rel || !rel.startsWith('assets/') || rel.includes('..')) return ''
+  const scope = sourceId === 'local-personal' ? 'personal' : 'cache'
+  return `${scope}/${sourceId}/${courseCode}/${rel}`
+}
+
+function extractOptionKeys(answerMd, options = []) {
+  if (!Array.isArray(options) || !options.length) return []
+  const valid = new Set(options.map(o => String(o.key || '').toUpperCase()).filter(Boolean))
+  const text = String(answerMd ?? '').trim()
+  if (!text) return []
+  const match = text.match(/^[\s$（(【\[]*(?:答案|选|正确选项|选项)?[:：\s]*([A-Z](?:[\s,、/与和及]*[A-Z])*)(?=$|[\s.,;，。；、)）\]】$（(])/)
+  if (!match) return []
+  const letters = [...new Set(match[1].replace(/[^A-Z]/g, '').split(''))].filter(k => valid.has(k))
+  return letters.sort()
+}
+
+function buildPageNumbers(currentPage, totalPages) {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1)
+  }
+  const pages = [1]
+  const start = Math.max(2, currentPage - 1)
+  const end = Math.min(totalPages - 1, currentPage + 1)
+  if (start > 2) pages.push('...')
+  for (let p = start; p <= end; p++) pages.push(p)
+  if (end < totalPages - 1) pages.push('...')
+  pages.push(totalPages)
+  return pages
 }

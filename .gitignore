@@ -1,5 +1,9 @@
 node_modules/
-dist/
+dist/*
+!dist/host/
+dist/host/*
+!dist/host/index.js
+!dist/client.js
 *.tgz
 *.log
 .DS_Store

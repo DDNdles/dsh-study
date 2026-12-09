@@ -474,7 +474,7 @@ export async function materializeDeliverables({ rendered, paperTitle, dataDir, w
   return out
 }
 
-export function searchQuestions(db, papers, args) {
+export function browseQuestions(db, papers, args = {}) {
   const where = []
   const params = []
   const addIn = (column, values) => {
@@ -502,39 +502,35 @@ export function searchQuestions(db, papers, args) {
   const limit = Math.max(1, Math.min(100, Math.trunc(args.limit ?? 30)))
   const offset = Math.max(0, Math.trunc(args.offset ?? 0))
 
-  const runQuery = (ftsJoin, extraWhere, extraParams) => {
-    const allWhere = [...where, ...extraWhere]
-    const allParams = [...params, ...extraParams]
-    return db.prepare(`
-      SELECT q.source_id,q.id,q.raw_json,q.course_code,q.type,q.difficulty,q.answer_origin,
-        q.source_kind,q.source_year,q.source_ref,q.quarantined
-      FROM questions q ${ftsJoin}
-      ${allWhere.length ? `WHERE ${allWhere.join(' AND ')}` : ''}
-      ORDER BY q.course_code,q.id LIMIT ? OFFSET ?
-    `).all(...allParams, limit, offset)
-  }
+  let ftsJoin = ''
+  let extraWhere = []
+  let extraParams = []
 
-  let rows
-  if (!query) {
-    rows = runQuery('', [], [])
-  } else {
+  if (query) {
     const terms = query.split(/\s+/).filter(Boolean)
     const pureAscii = terms.every(t => /^[A-Za-z0-9]+$/.test(t))
+    let ftsMatched = false
     if (pureAscii) {
-      rows = runQuery(
-        'JOIN questions_fts ON questions_fts.source_id=q.source_id AND questions_fts.id=q.id',
-        ['questions_fts MATCH ?'],
-        [terms.map(t => `"${t.replaceAll('"', '""')}"`).join(' AND ')],
-      )
+      const ftsWhere = [...where, 'questions_fts MATCH ?']
+      const ftsMatch = terms.map(t => `"${t.replaceAll('"', '""')}"`).join(' AND ')
+      const hit = db.prepare(`
+        SELECT 1 FROM questions q
+        JOIN questions_fts ON questions_fts.source_id=q.source_id AND questions_fts.id=q.id
+        WHERE ${ftsWhere.join(' AND ')} LIMIT 1
+      `).get(...params, ftsMatch)
+      if (hit) {
+        ftsJoin = 'JOIN questions_fts ON questions_fts.source_id=q.source_id AND questions_fts.id=q.id'
+        extraWhere = ['questions_fts MATCH ?']
+        extraParams = [ftsMatch]
+        ftsMatched = true
+      }
     }
-    if (!rows?.length) {
+    if (!ftsMatched) {
       // 支持中文子串、LaTeX 公式片段、年份、课号与中文知识点名称搜索
-      const likeWhere = []
-      const likeParams = []
       for (const term of terms) {
         const escaped = term.replace(/[\\%_]/g, '\\$&')
         const pattern = `%${escaped}%`
-        likeWhere.push(`(
+        extraWhere.push(`(
           q.stem_md LIKE ? ESCAPE '\\'
           OR q.answer_md LIKE ? ESCAPE '\\'
           OR q.solution_md LIKE ? ESCAPE '\\'
@@ -547,16 +543,72 @@ export function searchQuestions(db, papers, args) {
             WHERE kp.source_id=q.source_id AND kp.question_id=q.id AND t.name LIKE ? ESCAPE '\\'
           )
         )`)
-        likeParams.push(pattern, pattern, pattern, pattern, pattern, pattern, pattern)
+        extraParams.push(pattern, pattern, pattern, pattern, pattern, pattern, pattern)
       }
-      rows = runQuery('', likeWhere, likeParams)
     }
   }
-  return rows.map(row => ({
+
+  const baseWhere = [...where, ...extraWhere]
+  const baseParams = [...params, ...extraParams]
+  const baseWhereSql = baseWhere.length ? `WHERE ${baseWhere.join(' AND ')}` : ''
+  const counts = db.prepare(`
+    SELECT COUNT(*) AS all_total,
+           COALESCE(SUM(CASE WHEN qp.status='done' THEN 1 ELSE 0 END), 0) AS practiced_total
+    FROM questions q ${ftsJoin}
+    LEFT JOIN question_progress qp ON qp.source_id=q.source_id AND qp.question_id=q.id
+    ${baseWhereSql}
+  `).get(...baseParams)
+  const allTotal = Number(counts?.all_total ?? 0)
+  const practicedTotal = Number(counts?.practiced_total ?? 0)
+
+  const practiceFilter = args.practice_status
+  const filteredWhere = [...baseWhere]
+  if (practiceFilter === 'unpracticed') {
+    filteredWhere.push("(qp.status IS NULL OR qp.status != 'done')")
+  } else if (practiceFilter === 'practiced') {
+    filteredWhere.push("qp.status = 'done'")
+  }
+  const finalWhereSql = filteredWhere.length ? `WHERE ${filteredWhere.join(' AND ')}` : ''
+  const total = practiceFilter === 'unpracticed'
+    ? Math.max(0, allTotal - practicedTotal)
+    : practiceFilter === 'practiced'
+      ? practicedTotal
+      : allTotal
+
+  const rows = db.prepare(`
+    SELECT q.source_id,q.id,q.raw_json,q.course_code,q.type,q.difficulty,q.answer_origin,
+      q.source_kind,q.source_year,q.source_ref,q.quarantined,
+      qp.status AS progress_status, qp.practice_count, qp.last_answer, qp.last_correct, qp.last_practiced_at
+    FROM questions q ${ftsJoin}
+    LEFT JOIN question_progress qp ON qp.source_id=q.source_id AND qp.question_id=q.id
+    ${finalWhereSql}
+    ORDER BY q.course_code,q.id LIMIT ? OFFSET ?
+  `).all(...baseParams, limit, offset)
+
+  const items = rows.map(row => ({
     ...row,
+    practiced: row.progress_status === 'done',
+    practice_count: Number(row.practice_count ?? 0),
+    last_answer: row.last_answer ?? '',
+    last_correct: row.last_correct === null || row.last_correct === undefined ? null : Number(row.last_correct),
+    last_practiced_at: row.last_practiced_at ?? null,
+    progress_status: undefined,
     question: JSON.parse(row.raw_json),
     raw_json: undefined,
   }))
+
+  return {
+    items,
+    total,
+    all_total: allTotal,
+    practiced_total: practicedTotal,
+    limit,
+    offset,
+  }
+}
+
+export function searchQuestions(db, papers, args) {
+  return browseQuestions(db, papers, args).items
 }
 
 export function questionDetails(db, config, args) {

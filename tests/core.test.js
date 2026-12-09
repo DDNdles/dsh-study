@@ -10,10 +10,11 @@ import { FeedbackService } from '../src/host/feedback.js'
 import { LatexEnvService } from '../src/host/latex-env.js'
 import { MistakeService, scheduleReview } from '../src/host/mistakes.js'
 import { PaperService } from '../src/host/papers.js'
+import { ProgressService } from '../src/host/progress.js'
 import { cleanSectionTitle, RenderService } from '../src/host/render.js'
 import { SourceService } from '../src/host/sources.js'
 import { serializeError } from '../src/host/errors.js'
-import { materializeDeliverables, questionDetails, registerTools, searchQuestions } from '../src/host/tools.js'
+import { browseQuestions, materializeDeliverables, questionDetails, registerTools, searchQuestions } from '../src/host/tools.js'
 import { assertManifest, assertQuestion } from '../src/host/validation.js'
 
 const projectRoot = path.resolve(import.meta.dirname, '..')
@@ -758,4 +759,56 @@ test('gaokao template compiles all question types without exam-zh and reports co
   assert.ok(degraded.degraded_reason.includes('日志：'))
   assert.ok(degraded.log_paths.length >= 1)
   assert.ok(degraded.tex_paths.some(p => p.endsWith('first-attempt.tex')))
+})
+
+test('browseQuestions paginates accurately and ProgressService persists practiced state across re-sync', async t => {
+  const { directory, db, sources } = await setup(t)
+  const sourceRoot = path.join(directory, 'bank-page')
+  const items = Array.from({ length: 5 }, (_, idx) => question(`MATH1006-p${idx + 1}`, `Practice item ${idx + 1}.`))
+  await makeBank(sourceRoot, { questions: items })
+  await sources.add({ source_id: 'bank-a', transport: 'local-dir', location: sourceRoot })
+  await sources.sync('bank-a', ['MATH1006'])
+
+  const papers = new PaperService({ db })
+  const progress = new ProgressService({ db })
+
+  const page1 = browseQuestions(db, papers, { course_codes: ['MATH1006'], limit: 2, offset: 0 })
+  assert.equal(page1.total, 5)
+  assert.equal(page1.all_total, 5)
+  assert.equal(page1.practiced_total, 0)
+  assert.equal(page1.items.length, 2)
+  assert.equal(page1.items[0].id, 'MATH1006-p1')
+  assert.equal(page1.items[0].practiced, false)
+
+  const page2 = browseQuestions(db, papers, { course_codes: ['MATH1006'], limit: 2, offset: 2 })
+  assert.equal(page2.items.length, 2)
+  assert.equal(page2.items[0].id, 'MATH1006-p3')
+
+  const marked = progress.mark({ source_id: 'bank-a', question_id: 'MATH1006-p2', last_answer: 'B', last_correct: false })
+  assert.equal(marked.practice_count, 1)
+  assert.equal(marked.last_correct, 0)
+  progress.mark({ source_id: 'bank-a', question_id: 'MATH1006-p4', last_correct: true })
+
+  const onlyDone = browseQuestions(db, papers, { course_codes: ['MATH1006'], practice_status: 'practiced', limit: 10, offset: 0 })
+  assert.equal(onlyDone.all_total, 5)
+  assert.equal(onlyDone.practiced_total, 2)
+  assert.equal(onlyDone.total, 2)
+  assert.deepEqual(onlyDone.items.map(x => x.id), ['MATH1006-p2', 'MATH1006-p4'])
+  assert.equal(onlyDone.items[0].last_correct, 0)
+  assert.equal(onlyDone.items[1].last_correct, 1)
+
+  const onlyUndone = browseQuestions(db, papers, { course_codes: ['MATH1006'], practice_status: 'unpracticed', limit: 10, offset: 0 })
+  assert.equal(onlyUndone.total, 3)
+  assert.deepEqual(onlyUndone.items.map(x => x.id), ['MATH1006-p1', 'MATH1006-p3', 'MATH1006-p5'])
+
+  // Re-syncing the course preserves practiced progress
+  await sources.sync('bank-a', ['MATH1006'])
+  const afterSync = browseQuestions(db, papers, { course_codes: ['MATH1006'], practice_status: 'practiced', limit: 10, offset: 0 })
+  assert.equal(afterSync.practiced_total, 2)
+
+  // Unmarking removes practiced state cleanly
+  assert.equal(progress.unmark({ source_id: 'bank-a', question_id: 'MATH1006-p2' }).removed, true)
+  const afterUnmark = browseQuestions(db, papers, { course_codes: ['MATH1006'], practice_status: 'practiced', limit: 10, offset: 0 })
+  assert.equal(afterUnmark.practiced_total, 1)
+  assert.deepEqual(afterUnmark.items.map(x => x.id), ['MATH1006-p4'])
 })

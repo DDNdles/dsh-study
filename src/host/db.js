@@ -209,6 +209,19 @@ CREATE TABLE IF NOT EXISTS question_feedback (
   markdown TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS question_progress (
+  source_id TEXT NOT NULL,
+  question_id TEXT NOT NULL,
+  course_code TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'done',
+  practice_count INTEGER NOT NULL DEFAULT 1,
+  last_answer TEXT NOT NULL DEFAULT '',
+  last_correct INTEGER,
+  last_practiced_at TEXT NOT NULL,
+  PRIMARY KEY (source_id, question_id)
+);
+CREATE INDEX IF NOT EXISTS question_progress_course ON question_progress(course_code, status);
 `
 
 export function createDatabase(dataDir) {

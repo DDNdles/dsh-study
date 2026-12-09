@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import Schema from '@deepseek-ai/schemastery'
@@ -9,10 +10,11 @@ import { FeedbackService } from './feedback.js'
 import { LatexEnvService } from './latex-env.js'
 import { MistakeService } from './mistakes.js'
 import { PaperService } from './papers.js'
+import { ProgressService } from './progress.js'
 import { RenderService } from './render.js'
 import { SourceService } from './sources.js'
 import { StudyRpcService } from './rpc.ts'
-import { questionDetails, registerTools, searchQuestions } from './tools.js'
+import { browseQuestions, questionDetails, registerTools, searchQuestions } from './tools.js'
 
 export const name = 'dsh-study'
 export const inject = [
@@ -60,6 +62,7 @@ export async function apply(ctx, input = {}) {
     db, dataDir: config.dataDir, mirrorBaseUrl: config.mirrorBaseUrl, subprocess: ctx.subprocess,
   })
   const mistakes = new MistakeService({ db, dataDir: config.dataDir })
+  const progress = new ProgressService({ db })
   const feedback = new FeedbackService({ db })
   const papers = new PaperService({
     db, allowAiVariants: config.allowAiVariants, excludeQuarantined: config.excludeQuarantined,
@@ -74,7 +77,7 @@ export async function apply(ctx, input = {}) {
     subprocess: ctx.subprocess, bundleRoot: base, latexEnv,
   })
   await sources.initialize()
-  const services = { db, sources, mistakes, feedback, papers, render, latexEnv, config }
+  const services = { db, sources, mistakes, progress, feedback, papers, render, latexEnv, config }
 
   ctx.effect(() => () => db.close())
   registerTools(ctx, services)
@@ -181,8 +184,14 @@ export async function apply(ctx, input = {}) {
           return { ok: true, data: papers.taxonomyList(payload.course_codes ?? []) }
         case 'questionSearch':
           return { ok: true, data: executeReadTool(services, 'study_question_search', payload) }
+        case 'questionBrowse':
+          return { ok: true, data: browseQuestions(db, papers, payload) }
         case 'questionGet':
           return { ok: true, data: executeReadTool(services, 'study_question_get', payload) }
+        case 'progressMark':
+          return { ok: true, data: progress.mark(payload) }
+        case 'progressUnmark':
+          return { ok: true, data: progress.unmark(payload) }
         case 'mistakeMark':
           return { ok: true, data: mistakes.mark(payload) }
         case 'mistakeUpdate':
@@ -332,7 +341,8 @@ function executeReadTool(services, name, payload) {
 
 function isMutation(endpoint) {
   return new Set([
-    'sourceAdd', 'sourceRemove', 'sourceSync', 'mistakeMark', 'mistakeUpdate', 'mistakeDelete',
+    'sourceAdd', 'sourceRemove', 'sourceSync', 'progressMark', 'progressUnmark',
+    'mistakeMark', 'mistakeUpdate', 'mistakeDelete',
     'mistakeDraft', 'mistakeDraftDismiss', 'mistakeCommit', 'mistakeReview',
     'paperAssembleMistakes', 'paperAssemble', 'paperAssembleCustom', 'paperDelete',
     'paperCommentUpdate', 'variantPropose', 'variantCommit',
@@ -355,6 +365,10 @@ async function resolveKatexFile(bundleRoot, relPath) {
     path.join(bundleRoot, 'dist', 'katex'),
     path.join(bundleRoot, 'node_modules', 'katex', 'dist'),
   ]
+  try {
+    const req = createRequire(import.meta.url)
+    candidates.push(path.join(path.dirname(req.resolve('katex/package.json')), 'dist'))
+  } catch {}
   for (const root of candidates) {
     const resolvedRoot = path.resolve(root)
     const target = path.resolve(resolvedRoot, ...parts)

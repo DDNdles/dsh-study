@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { createRequire } from 'node:module'
 import { randomUUID } from 'node:crypto'
 import katex from 'katex'
 import PptxGenJS from 'pptxgenjs'
@@ -250,10 +251,15 @@ export class RenderService {
       : [{ name: 'inline', items: paper.items, showSolutions: true, answerOnly: false }]
 
     const htmlPath = path.join(outputDir, 'preview.html')
-    const katexRoot = await firstExistingPath([
+    const katexCandidates = [
       path.join(this.bundleRoot, 'dist', 'katex'),
       path.join(this.bundleRoot, 'node_modules', 'katex', 'dist'),
-    ])
+    ]
+    try {
+      const req = createRequire(import.meta.url)
+      katexCandidates.push(path.join(path.dirname(req.resolve('katex/package.json')), 'dist'))
+    } catch {}
+    const katexRoot = await firstExistingPath(katexCandidates)
     await fs.copyFile(path.join(katexRoot, 'katex.min.css'), path.join(outputDir, 'katex.min.css'))
     await fs.cp(path.join(katexRoot, 'fonts'), path.join(outputDir, 'fonts'), { recursive: true })
     await fs.writeFile(htmlPath, buildPrintableHtml(paper, htmlOutputs, fields, mode), 'utf8')
