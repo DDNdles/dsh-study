@@ -5125,7 +5125,7 @@ async function execute(name2, args, exec, services, ctx, pendingDeliveries) {
             description: f.description
           })),
           presented_natively: presentedNatively,
-          delivery_note: rendered.status === "ok" ? presentedNatively ? "\u6210\u54C1\u6587\u4EF6\u5DF2\u4FDD\u5B58\u5230\u5F53\u524D\u5DE5\u4F5C\u533A\u5E76\u81EA\u52A8\u6302\u8F7D\u4E3A\u539F\u751F\u53EF\u70B9\u51FB\u6587\u4EF6\u5361\u7247\u3002\u8BF7\u7B80\u660E\u6C47\u62A5\u8BD5\u5377\u6807\u9898\u3001\u9898\u91CF\u3001\u603B\u5206\u4E0E\u5DF2\u4EA4\u4ED8\u6587\u4EF6\u540D\uFF08\u52FF\u8F93\u51FA /api/dsh-study/... \u76F8\u5BF9\u94FE\u63A5\uFF09\uFF1B\u9664\u975E\u7528\u6237\u8981\u6C42\u8D28\u68C0\u6216\u9884\u89C8\uFF0C\u5426\u5219\u53EF\u76F4\u63A5\u7ED3\u675F\u672C\u8F6E\u3002" : "\u6210\u54C1\u6587\u4EF6\u5DF2\u4FDD\u5B58\u5230 delivered_files \u8DEF\u5F84\u3002\u82E5\u73AF\u5883\u63D0\u4F9B present \u5DE5\u5177\uFF0C\u53EF\u8C03\u7528\u4E00\u6B21 present \u4EA4\u4ED8\u53EF\u70B9\u51FB\u6587\u4EF6\u5361\u7247\uFF08\u52FF\u8F93\u51FA /api/dsh-study/... \u76F8\u5BF9\u94FE\u63A5\uFF09\u3002" : `\u672C\u6B21\u5BFC\u51FA\u5DF2\u964D\u7EA7\u4E3A\u53EF\u6253\u5370\u7F51\u9875\u7248\uFF1A${rendered.degraded_reason || "\u7F16\u8BD1\u672A\u901A\u8FC7"}\u3002\u53EF\u67E5\u770B log_paths \u5B9A\u4F4D\u8BE6\u60C5\u6216\u8C03\u7528 study_bank(action="install_latex") \u5B89\u88C5\u8F7B\u91CF TinyTeX\u3002`
+          delivery_note: rendered.status === "ok" ? presentedNatively ? "\u6210\u54C1\u6587\u4EF6\u5DF2\u4FDD\u5B58\u5230\u5F53\u524D\u5DE5\u4F5C\u533A\u5E76\u6302\u8F7D\u4E3A\u53EF\u70B9\u51FB\u6587\u4EF6\u5361\u7247\u3002" : "\u6210\u54C1\u6587\u4EF6\u5DF2\u4FDD\u5B58\u5230 delivered_files \u8DEF\u5F84\u3002" : "\u672C\u6B21\u5BFC\u51FA\u5DF2\u964D\u7EA7\u4E3A\u53EF\u6253\u5370\u7F51\u9875\u7248\u3002"
         }
       };
     }
@@ -5441,19 +5441,6 @@ async function apply(ctx, input = {}) {
   const services = { db, sources, mistakes, progress, feedback, papers, render, latexEnv, config };
   ctx.effect(() => () => db.close());
   registerTools(ctx, services);
-  const skillPath = path8.join(base, "skills", "dsh-study", "SKILL.md");
-  const skill = await fs8.readFile(skillPath, "utf8");
-  const body = skill.replace(/^---[\s\S]+?---\s*/, "");
-  ctx.inject(["systemPrompt"], (scope) => {
-    if (typeof scope.systemPrompt?.section === "function") {
-      scope.effect(() => scope.systemPrompt.section({
-        name: "dsh-study",
-        order: 9200,
-        interpolate: false,
-        text: () => body
-      }));
-    }
-  });
   ctx.inject(["connection"], (scope) => scope.connection.fetch.register({
     path: "/api/dsh-study/katex",
     methods: ["GET", "HEAD"],

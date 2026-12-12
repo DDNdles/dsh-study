@@ -374,9 +374,9 @@ async function execute(name, args, exec, services, ctx, pendingDeliveries) {
           presented_natively: presentedNatively,
           delivery_note: rendered.status === 'ok'
             ? (presentedNatively
-              ? '成品文件已保存到当前工作区并自动挂载为原生可点击文件卡片。请简明汇报试卷标题、题量、总分与已交付文件名（勿输出 /api/dsh-study/... 相对链接）；除非用户要求质检或预览，否则可直接结束本轮。'
-              : '成品文件已保存到 delivered_files 路径。若环境提供 present 工具，可调用一次 present 交付可点击文件卡片（勿输出 /api/dsh-study/... 相对链接）。')
-            : `本次导出已降级为可打印网页版：${rendered.degraded_reason || '编译未通过'}。可查看 log_paths 定位详情或调用 study_bank(action="install_latex") 安装轻量 TinyTeX。`,
+              ? '成品文件已保存到当前工作区并挂载为可点击文件卡片。'
+              : '成品文件已保存到 delivered_files 路径。')
+            : '本次导出已降级为可打印网页版。',
         },
       }
     }

@@ -40,7 +40,7 @@
 | **通道二：大模型协作助手** | 对话输入框 `/study` | **深度协作** | 自然语言定制出卷、分析薄弱点、文字/截图录错题（草稿确认后入库）、为每道题撰写红字易错点评并导出 PDF / PPT |
 
 - 两条通道共用同一套本地 SQLite FTS5 索引、SM-2 复习调度与 PDF / PPT 渲染引擎。
-- `/study` 弹出快捷菜单（智能定制出卷、录入错题、错题复盘与巩固出卷、制作讲评 PPT、查看本地题库状态、打开「学习」工作台），背后静默注入协作规范并暴露 6 个精简 `study_*` 原生工具，不向 `/` 技能区增加多余噪音。
+- `/study` 弹出快捷菜单（智能定制出卷、录入错题、错题复盘与巩固出卷、制作讲评 PPT、查看本地题库状态、打开「学习」工作台）。模型可以通过 6 个 `study_*` 原生工具执行学习任务。
 
 <img alt="02" src=".github/assets/route-02.svg" width="100%" />
 
@@ -73,7 +73,7 @@ npm pack
 **CLI 安装（DeepSeek Harness）**
 
 ```bash
-dsh plugin add ./dsh-study-0.1.11.tgz
+dsh plugin add ./dsh-study-0.1.12.tgz
 ```
 
 **词元工坊安装**
@@ -130,7 +130,7 @@ dsh-study/
 ├── src/
 │   ├── client.js                 # DSH 前端工作台（快速出卷 / 题库与错题 / 题库管理）、/study 菜单与错题草稿抽屉
 │   └── host/
-│       ├── index.js              # 插件入口、RPC 路由、只读预览接口与 systemPrompt 静默注入
+│       ├── index.js              # 插件入口、RPC 路由与只读预览接口
 │       ├── db.js                 # SQLite + FTS5 数据层
 │       ├── sources.js            # 多源拉取、Schema 校验与 SHA-256 增量同步
 │       ├── mistakes.js           # 错题本、草稿确认门控与 SM-2 复习调度
@@ -143,7 +143,6 @@ dsh-study/
 │   ├── pdf/{ustc-exam,gaokao}/   # 内置 PDF 试卷 LaTeX 模板
 │   └── ppt/review-classic/       # 内置讲评 PPT 模板、素雅底图、极简图标与 OFL 静态字体
 ├── schemas/                      # manifest / meta / taxonomy / question v1.0 JSON Schema
-├── skills/dsh-study/SKILL.md     # 通道二大模型协作规范
 ├── examples/sample-bank/         # 自建题库最小原创模板与 SHA-256 刷新脚本
 ├── scripts/build.mjs             # esbuild 打包脚本
 └── tests/core.test.js            # 端到端核心单测（同步、校验、跨源检测、中文搜索、题目反馈、文件交付、大题清洗、错题、组卷、LaTeX 检测、PDF/PPT 文本层渲染、6 工具集成）

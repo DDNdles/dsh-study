@@ -34,7 +34,7 @@ const clientCode = client.outputFiles[0].text
 await fs.writeFile(path.join(output, 'client.js'),
   `window.__ModuleLoader__.load({id:"dsh-study",factory:(require)=>{const module={exports:{}};const exports=module.exports;${clientCode}\nreturn module.exports;}});\n`)
 
-await Promise.all(['schemas', 'templates', 'locale', 'skills'].map(directory =>
+await Promise.all(['schemas', 'templates', 'locale'].map(directory =>
   fs.cp(path.join(root, directory), path.join(output, directory), { recursive: true })))
 await fs.cp(path.join(root, 'node_modules/katex/dist'), path.join(output, 'katex'), { recursive: true })
 await Promise.all(['icon.svg', 'README.md'].map(file =>

@@ -82,21 +82,6 @@ export async function apply(ctx, input = {}) {
   ctx.effect(() => () => db.close())
   registerTools(ctx, services)
 
-  // 通道二：静默注入学习与出卷协作指令到系统提示（不在 / 菜单的「技能」区新增冗余条目）
-  const skillPath = path.join(base, 'skills', 'dsh-study', 'SKILL.md')
-  const skill = await fs.readFile(skillPath, 'utf8')
-  const body = skill.replace(/^---[\s\S]+?---\s*/, '')
-  ctx.inject(['systemPrompt'], scope => {
-    if (typeof scope.systemPrompt?.section === 'function') {
-      scope.effect(() => scope.systemPrompt.section({
-        name: 'dsh-study',
-        order: 9200,
-        interpolate: false,
-        text: () => body,
-      }))
-    }
-  })
-
   // 静态只读路由 1：为前端与可打印网页提供 KaTeX 样式与数学字体（精确路径匹配）
   ctx.inject(['connection'], scope => scope.connection.fetch.register({
     path: '/api/dsh-study/katex',
