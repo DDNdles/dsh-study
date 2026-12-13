@@ -1,0 +1,87 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Optional version bump before release (none | patch | minor | major | x.y.z)'
+        required: false
+        default: 'none'
+        type: string
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    name: Build, verify, and publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+          cache: npm
+
+      - name: Read package metadata
+        id: meta
+        shell: bash
+        run: |
+          PKG_NAME="$(node -p "require('./package.json').name")"
+          PKG_VER="$(node -p "require('./package.json').version")"
+          echo "name=$PKG_NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$PKG_VER" >> "$GITHUB_OUTPUT"
+          DSH_RANGE="$(node -p "require('./package.json').engines?.dsh || ''")"
+          RELEASE_CHANNEL="DSH 0.2.x stable"
+          IS_PRERELEASE=false
+          if [[ "$DSH_RANGE" == *'0.3.0-rc.1'* ]]; then
+            RELEASE_CHANNEL="DSH 0.3.0-rc.1 prerelease"
+            IS_PRERELEASE=true
+          fi
+          echo "release_channel=$RELEASE_CHANNEL" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$IS_PRERELEASE" >> "$GITHUB_OUTPUT"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG_VER="${GITHUB_REF_NAME#v}"
+            if [ "$TAG_VER" != "$PKG_VER" ]; then
+              echo "Tag version ($TAG_VER) does not match package.json ($PKG_VER)"
+              exit 1
+            fi
+          fi
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run verification
+        run: npm run verify
+
+      - name: Pack release tarball and checksums
+        run: |
+          mkdir -p release
+          npm pack --pack-destination release
+          (cd release && sha256sum *.tgz > SHA256SUMS.txt)
+
+      - name: Attest package provenance
+        uses: actions/attest@v4
+        with:
+          subject-path: release/*.tgz
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.meta.outputs.version }}
+          name: v${{ steps.meta.outputs.version }} · ${{ steps.meta.outputs.release_channel }}
+          prerelease: ${{ steps.meta.outputs.prerelease == 'true' }}
+          make_latest: false
+          generate_release_notes: true
+          body: |
+            Compatibility channel: ${{ steps.meta.outputs.release_channel }}.
+            This repository name on npm is owned by another project; this workflow publishes GitHub Release assets only.
+          files: |
+            release/*.tgz
+            release/SHA256SUMS.txt

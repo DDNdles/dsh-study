@@ -77,8 +77,10 @@ npm pack
 **CLI 安装（DeepSeek Harness）**
 
 ```bash
-dsh plugin --profile desktop add ./dsh-study-0.1.13.tgz
+dsh plugin --profile desktop add ./dsh-study-0.1.14.tgz
 ```
+
+当前版本适配 DSH 0.3 预发布版。DSH 0.2.x 用户请从 Releases 页面继续使用对应旧版。
 
 在源码目录执行 `npm run verify:profile -- --profile desktop --json` 可只读对比已安装版本、入口文件、插件配置、八语元数据和详情图文。`DSH_HOME` 默认为 `~/.dsh`。此检查不判断当前进程是否已加载插件。
 
