@@ -34254,7 +34254,7 @@ var TABS = [
   ["bank", "\u9898\u5E93\u4E0E\u9519\u9898"],
   ["sources", "\u9898\u5E93\u7BA1\u7406"]
 ];
-var inject = ["connection", "locale", "slots", "sidebarRight", "sidebarRightTabs", "uiWorkspace"];
+var inject = ["connection", "remote", "locale", "slots", "sidebarRightTabs"];
 var TYPE_LABEL = { single: "\u5355\u9009\u9898", multi: "\u591A\u9009\u9898", blank: "\u586B\u7A7A\u9898", solve: "\u89E3\u7B54\u9898", proof: "\u8BC1\u660E\u9898" };
 var ORIGIN_LABEL = { official: "\u5B98\u65B9\u6807\u7B54", community: "\u793E\u533A\u8BE6\u89E3", ai: "AI \u63A8\u5BFC" };
 var STATUS_LABEL = { unmastered: "\u672A\u638C\u63E1", reviewing: "\u590D\u4E60\u4E2D", mastered: "\u5DF2\u638C\u63E1" };
@@ -34694,13 +34694,7 @@ function apply(ctx) {
     return result;
   };
   const rpc = async (context, endpoint, payload = {}, signal) => {
-    const remote = (() => {
-      try {
-        return context.get?.("remote")?.dshStudy ?? context.remote?.dshStudy;
-      } catch {
-        return null;
-      }
-    })();
+    const remote = context.remote?.dshStudy;
     if (typeof remote?.call === "function") return unwrap(await remote.call({ endpoint, payload }, signal));
     return unwrap(await context.connection.rpc.call(
       "/api",
@@ -35469,7 +35463,9 @@ function apply(ctx) {
     const [activeExport, setActiveExport] = useState(null);
     const [activePaper, setActivePaper] = useState(null);
     const [pdfSubView, setPdfSubView] = useState("primary");
-    const [slidesManifest, setSlidesManifest] = useState(null);
+    const [slidePreview, setSlidePreview] = useState(null);
+    const manifestPath = activeExport?.format === "ppt" ? activeExport.artifacts?.slidesManifest : null;
+    const slidesManifest = slidePreview?.path === manifestPath ? slidePreview?.manifest : null;
     const [slideIndex, setSlideIndex] = useState(0);
     const [editingPaper, setEditingPaper] = useState(false);
     const [editableItems, setEditableItems] = useState([]);
@@ -35598,22 +35594,16 @@ function apply(ctx) {
       }
     }, [state.exports, activeExport]);
     useEffect(() => {
-      if (!activeExport || activeExport.format !== "ppt" || !activeExport.artifacts?.slidesManifest) {
-        setSlidesManifest(null);
-        return;
-      }
-      let live = true;
-      fetch(fileUrl(activeExport.artifacts.slidesManifest)).then((res) => res.ok ? res.json() : null).then((data) => {
-        if (live && data) {
-          setSlidesManifest(data);
-          setSlideIndex(0);
-        }
-      }).catch(() => {
+      setSlideIndex(0);
+      setSlidePreview(null);
+      if (!manifestPath) return;
+      const controller = new AbortController();
+      fetch(fileUrl(manifestPath), { signal: controller.signal }).then((response) => response.ok ? response.json() : null).catch(() => null).then((manifest) => {
+        if (controller.signal.aborted) return;
+        setSlidePreview({ path: manifestPath, manifest: Array.isArray(manifest?.slides) ? manifest : { slides: [] } });
       });
-      return () => {
-        live = false;
-      };
-    }, [activeExport]);
+      return () => controller.abort();
+    }, [manifestPath]);
     const loadBankQuestions = useCallback(async (override = {}) => {
       const targetCourse = override.course !== void 0 ? override.course : bankCourse;
       const targetKps = override.kps !== void 0 ? override.kps : bankKps;
@@ -35825,8 +35815,7 @@ function apply(ctx) {
       const primaryPdf = arts.inlinePdf || arts.questionPdf;
       const answerPdf = arts.answerPdf;
       const htmlUrl = arts.html ? fileUrl(arts.html) : "";
-      const iframeSrc = pdfSubView === "answers" && answerPdf ? fileUrl(answerPdf) : pdfSubView === "html" || !primaryPdf ? htmlUrl : fileUrl(primaryPdf);
-      const curSlide = slidesManifest?.slides?.[slideIndex];
+      const iframeSrc = pdfSubView === "answers" && answerPdf ? fileUrl(answerPdf) : pdfSubView === "html" && htmlUrl || !primaryPdf ? htmlUrl : fileUrl(primaryPdf);
       return h(
         "div",
         { className: "dsh-study-preview-pane" },
@@ -35843,11 +35832,11 @@ function apply(ctx) {
           h(
             "div",
             { className: "dsh-study-row" },
-            !isPpt && isSplit && answerPdf ? h(
+            !isPpt && primaryPdf && (answerPdf || htmlUrl) ? h(
               "div",
               { className: "dsh-study-seg auto" },
-              h("button", { type: "button", "aria-pressed": pdfSubView === "primary", onClick: () => setPdfSubView("primary") }, "\u539F\u9898\u5377"),
-              h("button", { type: "button", "aria-pressed": pdfSubView === "answers", onClick: () => setPdfSubView("answers") }, "\u7B54\u6848\u5377"),
+              h("button", { type: "button", "aria-pressed": pdfSubView === "primary", onClick: () => setPdfSubView("primary") }, isSplit ? "\u539F\u9898\u5377" : "PDF"),
+              answerPdf ? h("button", { type: "button", "aria-pressed": pdfSubView === "answers", onClick: () => setPdfSubView("answers") }, "\u7B54\u6848\u5377") : null,
               htmlUrl ? h("button", { type: "button", "aria-pressed": pdfSubView === "html", onClick: () => setPdfSubView("html") }, "\u7F51\u9875\u7248") : null
             ) : null,
             !isPpt && primaryPdf ? h("a", {
@@ -35909,7 +35898,7 @@ function apply(ctx) {
             h(
               "div",
               { className: "dsh-study-slide-stage" },
-              activeSlide ? h("img", { src: fileUrl(activeSlide.thumbnail_path), alt: activeSlide.title }) : h("div", { className: "dsh-study-muted" }, "\u6B63\u5728\u52A0\u8F7D\u5E7B\u706F\u7247\u9884\u89C8\u2026")
+              activeSlide ? h("img", { src: fileUrl(activeSlide.thumbnail_path), alt: activeSlide.title }) : h("div", { className: "dsh-study-muted" }, manifestPath && !slidesManifest ? "\u6B63\u5728\u52A0\u8F7D\u5E7B\u706F\u7247\u9884\u89C8\u2026" : "\u6682\u65E0\u53EF\u7528\u7F29\u7565\u56FE\uFF0C\u8BF7\u4E0B\u8F7D PPT \u67E5\u770B\u3002")
             ),
             previewSlides.length ? h(
               "div",
@@ -35953,7 +35942,7 @@ function apply(ctx) {
               ))
             ) : null
           );
-        })() : h("iframe", { className: "dsh-study-frame", src: iframeSrc, title: "\u8BD5\u5377\u9884\u89C8" }),
+        })() : iframeSrc ? h("iframe", { className: "dsh-study-frame", src: iframeSrc, title: "\u8BD5\u5377\u9884\u89C8" }) : h("div", { className: "dsh-study-muted" }, "\u6B64\u8BB0\u5F55\u6CA1\u6709\u53EF\u9884\u89C8\u7684\u8BD5\u5377\u3002"),
         state.exports.length > 1 ? h(
           "details",
           { className: "dsh-study-details" },
@@ -37719,7 +37708,7 @@ function apply(ctx) {
     locale: NS,
     label: () => "\u5B66\u4E60"
   }, ({ size }) => h(Icon.BookOpen, { size: size ?? 16, strokeWidth: 1.9 }))));
-  ctx.inject(["commandUi"], (scope) => {
+  ctx.inject(["commandUi", "layout", "sessions", "conversation"], (scope) => {
     const command = scope.get("commandUi");
     if (typeof command?.register !== "function") return;
     scope.effect(() => command.register({
@@ -37730,26 +37719,24 @@ function apply(ctx) {
       available: () => true,
       ui: {
         kind: "popupSelect",
-        searchMode: "substring",
         searchLabels: () => ({
           placeholder: "\u641C\u7D22\u5B66\u4E60\u64CD\u4F5C\u2026",
           empty: "\u6682\u65E0\u53EF\u7528\u64CD\u4F5C",
           noResults: "\u6CA1\u6709\u5339\u914D\u7684\u64CD\u4F5C"
         }),
         options: async () => [
-          { id: "paper", label: "\u667A\u80FD\u5B9A\u5236\u51FA\u5377", detail: "\u6309\u81EA\u7136\u8BED\u8A00\u9700\u6C42\u7B5B\u9898\u3001\u5199\u70B9\u8BC4\u5E76\u5BFC\u51FA PDF", group: { name: "\u5927\u6A21\u578B\u534F\u4F5C" } },
-          { id: "mistake", label: "\u5F55\u5165\u9519\u9898", detail: "\u652F\u6301\u6587\u5B57\u6216\u622A\u56FE\uFF0C\u5339\u914D\u77E5\u8BC6\u70B9\u5E76\u786E\u8BA4\u540E\u5165\u5E93", group: { name: "\u5927\u6A21\u578B\u534F\u4F5C" } },
-          { id: "review", label: "\u9519\u9898\u590D\u76D8\u4E0E\u5DE9\u56FA\u51FA\u5377", detail: "\u5206\u6790\u9519\u9898\u672C\u8584\u5F31\u70B9\u5E76\u751F\u6210\u9488\u5BF9\u6027\u5DE9\u56FA\u5377", group: { name: "\u5927\u6A21\u578B\u534F\u4F5C" } },
-          { id: "ppt", label: "\u5236\u4F5C\u8BB2\u8BC4 PPT", detail: "\u751F\u6210\u542B\u89E3\u6790\u3001\u6613\u9519\u70B9\u4E0E\u70B9\u8BC4\u7684\u8BFE\u4EF6", group: { name: "\u5927\u6A21\u578B\u534F\u4F5C" } },
-          { id: "sources", label: "\u67E5\u770B\u672C\u5730\u9898\u5E93\u72B6\u6001", detail: "\u67E5\u770B\u5DF2\u4E0B\u8F7D\u8BFE\u7A0B\u4E0E\u9898\u91CF\u7EDF\u8BA1", group: { name: "\u5FEB\u6377\u5165\u53E3" } },
-          { id: "panel", label: "\u6253\u5F00\u300C\u5B66\u4E60\u300D\u5DE5\u4F5C\u53F0", detail: "\u5207\u6362\u5230\u96F6\u6A21\u578B\u4E00\u952E\u51FA\u5377\u4E0E\u9898\u5E93\u7BA1\u7406", group: { name: "\u5FEB\u6377\u5165\u53E3" } }
+          { id: "paper", label: "\u667A\u80FD\u5B9A\u5236\u51FA\u5377", detail: "\u6309\u81EA\u7136\u8BED\u8A00\u9700\u6C42\u7B5B\u9898\u3001\u5199\u70B9\u8BC4\u5E76\u5BFC\u51FA PDF", group: { name: "ai", label: "\u5927\u6A21\u578B\u534F\u4F5C" } },
+          { id: "mistake", label: "\u5F55\u5165\u9519\u9898", detail: "\u652F\u6301\u6587\u5B57\u6216\u622A\u56FE\uFF0C\u5339\u914D\u77E5\u8BC6\u70B9\u5E76\u786E\u8BA4\u540E\u5165\u5E93", group: { name: "ai", label: "\u5927\u6A21\u578B\u534F\u4F5C" } },
+          { id: "review", label: "\u9519\u9898\u590D\u76D8\u4E0E\u5DE9\u56FA\u51FA\u5377", detail: "\u5206\u6790\u9519\u9898\u672C\u8584\u5F31\u70B9\u5E76\u751F\u6210\u9488\u5BF9\u6027\u5DE9\u56FA\u5377", group: { name: "ai", label: "\u5927\u6A21\u578B\u534F\u4F5C" } },
+          { id: "ppt", label: "\u5236\u4F5C\u8BB2\u8BC4 PPT", detail: "\u751F\u6210\u542B\u89E3\u6790\u3001\u6613\u9519\u70B9\u4E0E\u70B9\u8BC4\u7684\u8BFE\u4EF6", group: { name: "ai", label: "\u5927\u6A21\u578B\u534F\u4F5C" } },
+          { id: "sources", label: "\u67E5\u770B\u672C\u5730\u9898\u5E93\u72B6\u6001", detail: "\u67E5\u770B\u5DF2\u4E0B\u8F7D\u8BFE\u7A0B\u4E0E\u9898\u91CF\u7EDF\u8BA1", group: { name: "quick", label: "\u5FEB\u6377\u5165\u53E3" } },
+          { id: "panel", label: "\u6253\u5F00\u300C\u5B66\u4E60\u300D\u5DE5\u4F5C\u53F0", detail: "\u5207\u6362\u5230\u96F6\u6A21\u578B\u4E00\u952E\u51FA\u5377\u4E0E\u9898\u5E93\u7BA1\u7406", group: { name: "quick", label: "\u5FEB\u6377\u5165\u53E3" } }
         ],
         onSelect: async (option, session) => {
           if (option.id === "panel") {
             setTimeout(() => {
               try {
-                const layout = ctx.get?.("layout") ?? ctx.layout;
-                layout?.selectPanel?.(PANEL_ID);
+                scope.layout.selectPanel(PANEL_ID);
               } catch {
               }
             }, 0);
@@ -37767,15 +37754,11 @@ function apply(ctx) {
           if (!text) return;
           setTimeout(() => {
             try {
-              const actx = scope.get("sessions")?.scope?.(session.sessionId);
-              const conv = actx?.get?.("conversation");
-              const input = conv?.input?.for?.(actx);
-              if (input?.actions?.setDraft) {
-                input.actions.setDraft(text);
-                if (autoSubmit && input.actions.submit) {
-                  setTimeout(() => input.actions.submit(), 20);
-                }
-              }
+              const actx = scope.sessions.scope(session.sessionId);
+              if (!actx) return;
+              const input = scope.conversation.input.for(actx);
+              input.setDraft(text);
+              if (autoSubmit) input.submit();
             } catch {
             }
           }, 0);

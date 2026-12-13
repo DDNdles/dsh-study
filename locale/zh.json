@@ -1,7 +1,8 @@
 {
   "meta": {
     "title": "学习与出卷",
-    "description": "多源题库下载、错题本、零模型一键直出 PDF 试卷与讲评 PPT，并支持大模型 Skill 协作定制"
+    "description": "接入多源题库、安排错题复习、生成 PDF 试卷与讲评 PPT，支持 /study 协作出卷。",
+    "detail": "docs/DETAIL.zh.md"
   },
   "panel": "学习",
   "quick": "快速出卷",

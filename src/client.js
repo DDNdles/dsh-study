@@ -5,7 +5,7 @@ const TABS = [
   ['bank', '题库与错题'],
   ['sources', '题库管理'],
 ]
-export const inject = ['connection', 'locale', 'slots', 'sidebarRight', 'sidebarRightTabs', 'uiWorkspace']
+export const inject = ['connection', 'remote', 'locale', 'slots', 'sidebarRightTabs']
 
 const TYPE_LABEL = { single: '单选题', multi: '多选题', blank: '填空题', solve: '解答题', proof: '证明题' }
 const ORIGIN_LABEL = { official: '官方标答', community: '社区详解', ai: 'AI 推导' }
@@ -444,9 +444,7 @@ export function apply(ctx) {
   }
 
   const rpc = async (context, endpoint, payload = {}, signal) => {
-    const remote = (() => {
-      try { return context.get?.('remote')?.dshStudy ?? context.remote?.dshStudy } catch { return null }
-    })()
+    const remote = context.remote?.dshStudy
     if (typeof remote?.call === 'function') return unwrap(await remote.call({ endpoint, payload }, signal))
     return unwrap(await context.connection.rpc.call(
       '/api', 'dshStudy/call', { args: { endpoint, payload } }, signal))
@@ -1124,7 +1122,9 @@ export function apply(ctx) {
     const [activeExport, setActiveExport] = useState(null)
     const [activePaper, setActivePaper] = useState(null)
     const [pdfSubView, setPdfSubView] = useState('primary') // 'primary' | 'answers' | 'html'
-    const [slidesManifest, setSlidesManifest] = useState(null)
+    const [slidePreview, setSlidePreview] = useState(null)
+    const manifestPath = activeExport?.format === 'ppt' ? activeExport.artifacts?.slidesManifest : null
+    const slidesManifest = slidePreview?.path === manifestPath ? slidePreview?.manifest : null
     const [slideIndex, setSlideIndex] = useState(0)
     const [editingPaper, setEditingPaper] = useState(false)
     const [editableItems, setEditableItems] = useState([])
@@ -1261,22 +1261,19 @@ export function apply(ctx) {
 
     // 当切换到 PPT 导出记录时拉取 slides-manifest.json
     useEffect(() => {
-      if (!activeExport || activeExport.format !== 'ppt' || !activeExport.artifacts?.slidesManifest) {
-        setSlidesManifest(null)
-        return
-      }
-      let live = true
-      fetch(fileUrl(activeExport.artifacts.slidesManifest))
-        .then(res => res.ok ? res.json() : null)
-        .then(data => {
-          if (live && data) {
-            setSlidesManifest(data)
-            setSlideIndex(0)
-          }
+      setSlideIndex(0)
+      setSlidePreview(null)
+      if (!manifestPath) return
+      const controller = new AbortController()
+      fetch(fileUrl(manifestPath), { signal: controller.signal })
+        .then(response => response.ok ? response.json() : null)
+        .catch(() => null)
+        .then(manifest => {
+          if (controller.signal.aborted) return
+          setSlidePreview({ path: manifestPath, manifest: Array.isArray(manifest?.slides) ? manifest : { slides: [] } })
         })
-        .catch(() => {})
-      return () => { live = false }
-    }, [activeExport])
+      return () => controller.abort()
+    }, [manifestPath])
 
     // 题库浏览分页加载（支持按课程、知识点、题型、关键词、做题状态筛选）
     const loadBankQuestions = useCallback(async (override = {}) => {
@@ -1495,11 +1492,9 @@ export function apply(ctx) {
       const htmlUrl = arts.html ? fileUrl(arts.html) : ''
       const iframeSrc = pdfSubView === 'answers' && answerPdf
         ? fileUrl(answerPdf)
-        : pdfSubView === 'html' || !primaryPdf
+        : (pdfSubView === 'html' && htmlUrl) || !primaryPdf
           ? htmlUrl
           : fileUrl(primaryPdf)
-
-      const curSlide = slidesManifest?.slides?.[slideIndex]
 
       return h('div', { className: 'dsh-study-preview-pane' },
         h('div', { className: 'dsh-study-between' },
@@ -1510,9 +1505,9 @@ export function apply(ctx) {
               ? h('span', { className: 'dsh-study-tag warn' }, '可打印网页版')
               : null),
           h('div', { className: 'dsh-study-row' },
-            !isPpt && isSplit && answerPdf ? h('div', { className: 'dsh-study-seg auto' },
-              h('button', { type: 'button', 'aria-pressed': pdfSubView === 'primary', onClick: () => setPdfSubView('primary') }, '原题卷'),
-              h('button', { type: 'button', 'aria-pressed': pdfSubView === 'answers', onClick: () => setPdfSubView('answers') }, '答案卷'),
+            !isPpt && primaryPdf && (answerPdf || htmlUrl) ? h('div', { className: 'dsh-study-seg auto' },
+              h('button', { type: 'button', 'aria-pressed': pdfSubView === 'primary', onClick: () => setPdfSubView('primary') }, isSplit ? '原题卷' : 'PDF'),
+              answerPdf ? h('button', { type: 'button', 'aria-pressed': pdfSubView === 'answers', onClick: () => setPdfSubView('answers') }, '答案卷') : null,
               htmlUrl ? h('button', { type: 'button', 'aria-pressed': pdfSubView === 'html', onClick: () => setPdfSubView('html') }, '网页版') : null)
               : null,
             !isPpt && primaryPdf ? h('a', {
@@ -1556,7 +1551,8 @@ export function apply(ctx) {
               h('div', { className: 'dsh-study-slide-stage' },
                 activeSlide
                   ? h('img', { src: fileUrl(activeSlide.thumbnail_path), alt: activeSlide.title })
-                  : h('div', { className: 'dsh-study-muted' }, '正在加载幻灯片预览…')),
+                  : h('div', { className: 'dsh-study-muted' }, manifestPath && !slidesManifest
+                    ? '正在加载幻灯片预览…' : '暂无可用缩略图，请下载 PPT 查看。')),
               previewSlides.length
                 ? h('div', { className: 'dsh-study-between' },
                   h('span', { className: 'dsh-study-muted' },
@@ -1584,7 +1580,9 @@ export function apply(ctx) {
                   h('span', null, `${idx + 1}. ${sl.title}`))))
                 : null)
           })()
-          : h('iframe', { className: 'dsh-study-frame', src: iframeSrc, title: '试卷预览' }),
+          : iframeSrc
+            ? h('iframe', { className: 'dsh-study-frame', src: iframeSrc, title: '试卷预览' })
+            : h('div', { className: 'dsh-study-muted' }, '此记录没有可预览的试卷。'),
 
         state.exports.length > 1
           ? h('details', { className: 'dsh-study-details' },
@@ -2837,7 +2835,7 @@ export function apply(ctx) {
   }, ({ size }) => h(Icon.BookOpen, { size: size ?? 16, strokeWidth: 1.9 }))))
 
   // 与官方斜杠指令对齐（带图标 + 中文主标签 + 二级快捷操作弹层）
-  ctx.inject(['commandUi'], scope => {
+  ctx.inject(['commandUi', 'layout', 'sessions', 'conversation'], scope => {
     const command = scope.get('commandUi')
     if (typeof command?.register !== 'function') return
     scope.effect(() => command.register({
@@ -2848,26 +2846,24 @@ export function apply(ctx) {
       available: () => true,
       ui: {
         kind: 'popupSelect',
-        searchMode: 'substring',
         searchLabels: () => ({
           placeholder: '搜索学习操作…',
           empty: '暂无可用操作',
           noResults: '没有匹配的操作',
         }),
         options: async () => [
-          { id: 'paper', label: '智能定制出卷', detail: '按自然语言需求筛题、写点评并导出 PDF', group: { name: '大模型协作' } },
-          { id: 'mistake', label: '录入错题', detail: '支持文字或截图，匹配知识点并确认后入库', group: { name: '大模型协作' } },
-          { id: 'review', label: '错题复盘与巩固出卷', detail: '分析错题本薄弱点并生成针对性巩固卷', group: { name: '大模型协作' } },
-          { id: 'ppt', label: '制作讲评 PPT', detail: '生成含解析、易错点与点评的课件', group: { name: '大模型协作' } },
-          { id: 'sources', label: '查看本地题库状态', detail: '查看已下载课程与题量统计', group: { name: '快捷入口' } },
-          { id: 'panel', label: '打开「学习」工作台', detail: '切换到零模型一键出卷与题库管理', group: { name: '快捷入口' } },
+          { id: 'paper', label: '智能定制出卷', detail: '按自然语言需求筛题、写点评并导出 PDF', group: { name: 'ai', label: '大模型协作' } },
+          { id: 'mistake', label: '录入错题', detail: '支持文字或截图，匹配知识点并确认后入库', group: { name: 'ai', label: '大模型协作' } },
+          { id: 'review', label: '错题复盘与巩固出卷', detail: '分析错题本薄弱点并生成针对性巩固卷', group: { name: 'ai', label: '大模型协作' } },
+          { id: 'ppt', label: '制作讲评 PPT', detail: '生成含解析、易错点与点评的课件', group: { name: 'ai', label: '大模型协作' } },
+          { id: 'sources', label: '查看本地题库状态', detail: '查看已下载课程与题量统计', group: { name: 'quick', label: '快捷入口' } },
+          { id: 'panel', label: '打开「学习」工作台', detail: '切换到零模型一键出卷与题库管理', group: { name: 'quick', label: '快捷入口' } },
         ],
         onSelect: async (option, session) => {
           if (option.id === 'panel') {
             setTimeout(() => {
               try {
-                const layout = ctx.get?.('layout') ?? ctx.layout
-                layout?.selectPanel?.(PANEL_ID)
+                scope.layout.selectPanel(PANEL_ID)
               } catch {}
             }, 0)
             return
@@ -2884,15 +2880,11 @@ export function apply(ctx) {
           if (!text) return
           setTimeout(() => {
             try {
-              const actx = scope.get('sessions')?.scope?.(session.sessionId)
-              const conv = actx?.get?.('conversation')
-              const input = conv?.input?.for?.(actx)
-              if (input?.actions?.setDraft) {
-                input.actions.setDraft(text)
-                if (autoSubmit && input.actions.submit) {
-                  setTimeout(() => input.actions.submit(), 20)
-                }
-              }
+              const actx = scope.sessions.scope(session.sessionId)
+              if (!actx) return
+              const input = scope.conversation.input.for(actx)
+              input.setDraft(text)
+              if (autoSubmit) input.submit()
             } catch {}
           }, 0)
         },

@@ -6,8 +6,8 @@
 </picture>
 <p>
   <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/license-MIT-3A7BE0?style=flat-square&labelColor=24292F" /></a>
-  <a href="package.json"><img alt="Node >=24" src="https://img.shields.io/badge/node-%E2%89%A524-3A7BE0?style=flat-square&labelColor=24292F&logo=node.js&logoColor=white" /></a>
-  <a href="package.json"><img alt="DSH 0.2.x" src="https://img.shields.io/badge/dsh-0.2.x-3A7BE0?style=flat-square&labelColor=24292F" /></a>
+  <a href="package.json"><img alt="Node 24.22.3 / 26.13.1+" src="https://img.shields.io/badge/node-24.22.3%20%7C%2026.13.1+-3A7BE0?style=flat-square&labelColor=24292F&logo=node.js&logoColor=white" /></a>
+  <a href="package.json"><img alt="DSH 0.3.0-rc.1" src="https://img.shields.io/badge/dsh-0.3.0--rc.1-3A7BE0?style=flat-square&labelColor=24292F" /></a>
   <a href="src/host/db.js"><img alt="SQLite FTS5" src="https://img.shields.io/badge/sqlite-FTS5-3A7BE0?style=flat-square&labelColor=24292F&logo=sqlite&logoColor=white" /></a>
 </p>
 <p>
@@ -17,6 +17,7 @@
   <img alt="词元工坊" src=".github/assets/logo-tokenworks.png" width="22" height="22" align="absmiddle" />
   &nbsp;<strong>词元工坊（TokenWorks）</strong>
 </p>
+<p>中文 · <a href=".github/i18n/README.en.md">English</a> · <a href=".github/i18n/README.ja.md">日本語</a> · <a href=".github/i18n/README.de.md">Deutsch</a> · <a href=".github/i18n/README.es.md">Español</a> · <a href=".github/i18n/README.fr.md">Français</a> · <a href=".github/i18n/README.pt.md">Português</a> · <a href=".github/i18n/README.ru.md">Русский</a></p>
 <p>
   <a href="#双通道架构">01 双通道架构</a> &nbsp;&nbsp;
   <a href="#安装与使用">02 安装与使用</a> &nbsp;&nbsp;
@@ -27,6 +28,8 @@
 </div>
 
 面向 **DeepSeek Harness (DSH)** 与 **词元工坊（TokenWorks）** 的**通用双通道刷题、错题复盘与试卷 / PPT 生成插件**。适配任意学科的本地私有题库、GitHub 仓库或 HTTP 题库源，支持零大模型一键点选直出，也支持通过 `/study` 斜杠指令与大模型深度协作（自然语言精准出卷、拍照/文字录错题、撰写针对性红字点评与讲评课件）。
+
+<p align="center"><img src="docs/preview.zh.svg" width="640" alt="学习工作台示意图，左侧选课，右侧预览试卷" /></p>
 
 > **数据与版权边界**：插件本身采用 [MIT License](LICENSE)，**不内置任何课程真题或题库数据**。所有题库均由用户在运行时按需接入或同步（默认暂预置一个公开示例源 [DDNdles/USTC-Question-Bank](https://github.com/DDNdles/USTC-Question-Bank)，同时随包附带最小自建题库模板 [examples/sample-bank/](examples/sample-bank/)），经 Schema 与 SHA-256 校验后存储于本机独立数据目录。
 
@@ -50,8 +53,9 @@
 
 | 依赖 | 要求 | 说明 |
 | --- | --- | --- |
-| <img alt="DSH" src=".github/assets/logo-dsh.png" width="16" height="16" align="absmiddle" /> DeepSeek Harness / <img alt="词元工坊" src=".github/assets/logo-tokenworks.png" width="16" height="16" align="absmiddle" /> 词元工坊 | `>= 0.2.2-rc.1 < 0.3.0` | 同时兼容 DeepSeek Harness 与词元工坊桌面端 |
-| Node.js | `>= 24.0.0` | 使用内置 `node:sqlite`（含 FTS5） |
+| DeepSeek Harness | `>=0.3.0-rc.1 <0.4.0-0` | 以 0.3.0-rc.1 为开发基线，词元工坊需提供同版宿主接口 |
+| Node.js | `^24.22.3` 或 `>=26.13.1` | 使用内置 `node:sqlite`（含 FTS5），升级保留原数据库及题库目录 |
+| 宿主组件 | Cordis 4.2.x、Schemastery 3.20.x、React 19.3.1 起的 19.x | 共享宿主 React，客户端不另带 React 副本 |
 | XeLaTeX（可选 · 支持一键自动安装） | TeX Live / MiKTeX / 内置 TinyTeX | 启动自动检测本机与常见安装路径；若未安装，可在工作台点击「一键安装」自动部署轻量 TinyTeX 及中文/试卷宏包（约 70 MB，免管理员权限），也可降级导出可打印网页版（KaTeX） |
 
 ### 安装插件
@@ -65,7 +69,7 @@
 ```bash
 git clone https://github.com/DDNdles/dsh-study.git
 cd dsh-study
-npm install
+npm ci
 npm run verify
 npm pack
 ```
@@ -73,8 +77,10 @@ npm pack
 **CLI 安装（DeepSeek Harness）**
 
 ```bash
-dsh plugin add ./dsh-study-0.1.12.tgz
+dsh plugin --profile desktop add ./dsh-study-0.1.13.tgz
 ```
+
+在源码目录执行 `npm run verify:profile -- --profile desktop --json` 可只读对比已安装版本、入口文件、插件配置、八语元数据和详情图文。`DSH_HOME` 默认为 `~/.dsh`。此检查不判断当前进程是否已加载插件。
 
 **词元工坊安装**
 
@@ -88,6 +94,8 @@ dsh plugin add ./dsh-study-0.1.12.tgz
 <img alt="03" src=".github/assets/route-03.svg" width="100%" />
 
 ## 模板与导出
+
+PDF 由宿主内嵌查看器显示。若查看器空白，可切换到「网页版」或下载 PDF。讲评 PPT 使用清单与缩略图预览，下载的 PPTX 包含完整幻灯片。详情与示意图见[插件介绍](docs/DETAIL.zh.md)。
 
 | 模板 ID | 格式 | 名称 | 特性说明 |
 | --- | --- | --- | --- |
@@ -159,7 +167,5 @@ dsh-study/
 | `study_paper` | 条件/蓝图组卷（`assemble`）、错题巩固组卷（`assemble_mistakes`）、自定义选题（`assemble_custom`）、查卷（`get`/`list`）、调分顺序（`update_items`）、批量点评（`update_comments`）、添加 AI 变式（`add_variant`） |
 | `study_export` | 导出 PDF（`ustc-exam` / `gaokao`）或讲评 PPTX（`review-classic`，默认保留可编辑文本层），自动保存到工作区并挂载可点击文件卡片 |
 | `study_feedback` | 提交题目纠错反馈并生成预填 Issue 链接或直推提交 |
-| 环境依赖 | `study_env_check` / `study_env_install_latex` | 自动检测本机/托管 `xelatex` 状态，经用户确认后一键安装轻量 TinyTeX |
-| 题目反馈 | `study_question_feedback` | 提交题目纠错反馈并生成预填 GitLab/GitHub Issue 链接（支持可选 Webhook 直推） |
 
 </details>

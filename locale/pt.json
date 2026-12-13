@@ -1,0 +1,12 @@
+{
+  "meta": {
+    "title": "Estudos e provas",
+    "description": "Pesquise questões, revise erros e exporte provas em PDF ou apresentações em PPTX. Use /study para obter ajuda da IA.",
+    "detail": "docs/DETAIL.md"
+  },
+  "panel": "Estudos",
+  "quick": "Prova rápida",
+  "bank": "Questões e erros",
+  "sources": "Fontes",
+  "mistakes": "Caderno de erros"
+}

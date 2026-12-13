@@ -5781,4 +5781,3 @@ export {
   inject,
   name
 };
-//# sourceMappingURL=index.js.map

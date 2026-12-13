@@ -1,7 +1,12 @@
 {
-  "panel": "学习",
-  "quick": "快速出卷",
-  "bank": "题库与错题",
-  "sources": "题库管理",
-  "mistakes": "错题本"
+  "meta": {
+    "title": "Study & exams",
+    "description": "Search question banks, schedule reviews and export PDF exams or PPTX lessons. Use /study for AI assistance.",
+    "detail": "docs/DETAIL.md"
+  },
+  "panel": "Study",
+  "quick": "Quick exam",
+  "bank": "Questions & mistakes",
+  "sources": "Sources",
+  "mistakes": "Mistakes"
 }

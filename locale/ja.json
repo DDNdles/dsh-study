@@ -1,0 +1,12 @@
+{
+  "meta": {
+    "title": "学習と試験作成",
+    "description": "問題の検索、間違えた問題の復習、試験用 PDF と解説用 PPTX の作成に対応。/study で AI に相談できます。",
+    "detail": "docs/DETAIL.md"
+  },
+  "panel": "学習",
+  "quick": "試験を作成",
+  "bank": "問題と復習",
+  "sources": "問題集の管理",
+  "mistakes": "復習ノート"
+}

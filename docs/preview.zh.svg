@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" fill="none" font-family="Segoe UI,Microsoft YaHei,sans-serif" font-size="11">
+  <title>学习工作台 · 快速出卷</title>
+  <rect width="640" height="300" rx="14" fill="#F5F6FC"/>
+  <rect x="18" y="18" width="126" height="264" rx="12" fill="white" stroke="#E4E8F5"/>
+  <rect x="156" y="18" width="466" height="264" rx="12" fill="white" stroke="#D5DFF8" stroke-width="1.4"/>
+  <circle cx="38" cy="43" r="6" fill="#3A7BE0"/>
+  <text x="52" y="47" font-size="13" font-weight="700" fill="#18243D">DSH</text>
+  <path stroke="#E4E8F5" d="M30 63H132M157 64H621M358 80V264"/>
+  <rect x="27" y="113" width="108" height="32" rx="7" fill="#EFF6FF" stroke="#3A7BE0"/>
+  <g fill="#56627A">
+    <text x="37" y="95">会话</text>
+    <text x="37" y="172">工作区</text>
+    <text x="37" y="254">设置</text>
+    <text x="259" y="47">题库与错题</text>
+    <text x="401" y="47">题库管理</text>
+    <text x="176" y="93">选择课程</text>
+    <text x="176" y="153">题量</text>
+    <text x="256" y="153">模板</text>
+  </g>
+  <path d="M38 122h9l4 4v10H38zM41 129h7m-7 3h4" stroke="#1D4ED8" stroke-width="1.3" stroke-linejoin="round"/>
+  <g fill="#1D4ED8" font-weight="600">
+    <text x="59" y="133">学习</text>
+    <text x="176" y="47">快速出卷</text>
+  </g>
+  <path d="M176 63h64" stroke="#3A7BE0" stroke-width="2.5"/>
+  <g fill="#F8FAFC" stroke="#E1E7F0">
+    <rect x="176" y="102" width="164" height="29" rx="6"/>
+    <rect x="176" y="163" width="65" height="29" rx="6"/>
+    <rect x="255" y="163" width="85" height="29" rx="6"/>
+    <rect x="376" y="104" width="226" height="159" rx="7"/>
+  </g>
+  <path d="M320 115l4 4 4-4m-8 61 4 4 4-4" stroke="#65728D" stroke-width="1.4"/>
+  <rect x="176" y="226" width="78" height="32" rx="7" fill="#2563D6"/>
+  <rect x="262" y="226" width="78" height="32" rx="7" fill="#EDF3FF"/>
+  <text x="215" y="246" text-anchor="middle" fill="white">生成 PDF</text>
+  <text x="301" y="246" text-anchor="middle" fill="#1D4ED8">生成 PPT</text>
+  <rect x="399" y="115" width="180" height="148" rx="2" fill="white" stroke="#DDE4F1"/>
+  <g fill="#1E293B">
+    <text x="187" y="121">微积分</text>
+    <text x="187" y="182">8</text>
+    <text x="266" y="182">USTC</text>
+    <text x="376" y="93" font-weight="600">试卷预览</text>
+    <text x="489" y="140" text-anchor="middle" font-weight="700">微积分练习卷</text>
+    <text x="414" y="169">1.  ∫ (2x + 1) dx</text>
+    <text x="414" y="217">2.  f(x) = x² − 3x + 1</text>
+  </g>
+  <path d="M414 150H564M414 181H554M414 189H503M414 229H554M414 237H523" stroke="#D5DEEF" stroke-width="2"/>
+  <text x="600" y="93" text-anchor="end" fill="#2563D6">PDF</text>
+</svg>

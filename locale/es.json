@@ -1,0 +1,12 @@
+{
+  "meta": {
+    "title": "Estudio y exámenes",
+    "description": "Busca preguntas, repasa errores y exporta exámenes en PDF o diapositivas en PPTX. Usa /study para pedir ayuda a la IA.",
+    "detail": "docs/DETAIL.md"
+  },
+  "panel": "Estudio",
+  "quick": "Examen rápido",
+  "bank": "Preguntas y errores",
+  "sources": "Fuentes",
+  "mistakes": "Errores"
+}

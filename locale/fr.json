@@ -1,0 +1,12 @@
+{
+  "meta": {
+    "title": "Révisions et examens",
+    "description": "Recherchez des questions, révisez vos erreurs et exportez des examens en PDF ou des diapositives en PPTX. Aide IA avec /study.",
+    "detail": "docs/DETAIL.md"
+  },
+  "panel": "Révisions",
+  "quick": "Examen rapide",
+  "bank": "Questions et erreurs",
+  "sources": "Sources",
+  "mistakes": "Carnet d’erreurs"
+}

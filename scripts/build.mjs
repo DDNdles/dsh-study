@@ -17,7 +17,7 @@ await build({
   target: 'node24',
   packages: 'external',
   external: ['@deepseek-ai/*'],
-  sourcemap: true,
+  sourcemap: false,
 })
 
 const client = await build({
@@ -27,14 +27,14 @@ const client = await build({
   format: 'cjs',
   platform: 'browser',
   target: 'es2022',
-  external: ['react'],
+  external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
   jsx: 'automatic',
 })
 const clientCode = client.outputFiles[0].text
 await fs.writeFile(path.join(output, 'client.js'),
   `window.__ModuleLoader__.load({id:"dsh-study",factory:(require)=>{const module={exports:{}};const exports=module.exports;${clientCode}\nreturn module.exports;}});\n`)
 
-await Promise.all(['schemas', 'templates', 'locale'].map(directory =>
+await Promise.all(['schemas', 'templates', 'locale', 'docs'].map(directory =>
   fs.cp(path.join(root, directory), path.join(output, directory), { recursive: true })))
 await fs.cp(path.join(root, 'node_modules/katex/dist'), path.join(output, 'katex'), { recursive: true })
 await Promise.all(['icon.svg', 'README.md'].map(file =>

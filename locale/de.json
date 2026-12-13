@@ -1,0 +1,12 @@
+{
+  "meta": {
+    "title": "Lernen und Prüfungen",
+    "description": "Aufgaben suchen, Fehler wiederholen und Prüfungen als PDF oder Folien als PPTX exportieren. KI-Hilfe über /study.",
+    "detail": "docs/DETAIL.md"
+  },
+  "panel": "Lernen",
+  "quick": "Prüfung erstellen",
+  "bank": "Aufgaben und Fehler",
+  "sources": "Quellen",
+  "mistakes": "Fehlerliste"
+}
